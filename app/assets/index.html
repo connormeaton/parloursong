@@ -104,7 +104,7 @@
   .vchip.on { color: var(--ink); border-color: var(--faint); }
   .vchip.on .sw { opacity: 1; }
   .vchip.mine { border: 1.5px solid var(--accent); font-weight: 600; }
-  .vchip .you { font-size: 11px; font-style: italic; font-weight: 400; color: var(--accent); line-height: 1; margin-top: -2px; }
+  .vchip .mel { font-size: 11px; font-style: italic; font-weight: 400; color: var(--accent); line-height: 1; margin-top: -2px; }
   .vchip:active { transform: scale(.96); }
   #tuneBtn { margin: 2px 0 2px; }
   .lane .key { font-size: 12px; font-style: italic; fill: var(--soft); dominant-baseline: central; }
@@ -350,11 +350,16 @@ let ex = null, holdSince = 0, lastHeard = 0, trail = [], quietUntil = 0, nextTim
 let ladderY = null, ladderL = null;
 
 // the trainer's own notes: the warm voice, one oscillator per note
-function singNote(m, at, dur, g, dest = null) {
-  const c = audio(), t = c.currentTime + at, f = midiF(m), a = harmonics(f, VOICES.warm, c.sampleRate);
-  const imag = new Float32Array(a.length + 1); a.forEach((x, k) => imag[k + 1] = x);
+// base: a fixed audio-clock time to count from, so a whole piece scheduled at once stays in step
+const waves = {};
+function singNote(m, at, dur, g, dest = null, base = null) {
+  const c = audio(), t = (base === null ? c.currentTime : base) + at, f = midiF(m);
+  if (!waves[m] || waves[m].c !== c) {
+    const a = harmonics(f, VOICES.warm, c.sampleRate), imag = new Float32Array(a.length + 1); a.forEach((x, k) => imag[k + 1] = x);
+    waves[m] = { c, w: c.createPeriodicWave(new Float32Array(a.length + 1), imag) };
+  }
   const osc = c.createOscillator(), filt = c.createBiquadFilter(), out = c.createGain();
-  osc.setPeriodicWave(c.createPeriodicWave(new Float32Array(a.length + 1), imag));
+  osc.setPeriodicWave(waves[m].w);
   osc.frequency.value = f; filt.type = "lowpass"; filt.frequency.value = Math.min(4000, Math.max(900, f * 5));
   out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(g, t + 0.06);
   osc.connect(filt); filt.connect(out); out.connect(dest || c.destination); osc.start(t);
@@ -597,6 +602,7 @@ const TUNES = [
     B: "C3:1 F2:3 F3:1 C3:3 F3:1 F3:4 Bb2:4 F2:4 C3:3 A2:1 Bb2:3 C3:1 F2:3",
   } },
 ];
+// the melody is in the soprano in all four (a tune can set melody: "T" etc. if it's elsewhere)
 const VOICE_PARTS = [["S", "soprano"], ["A", "alto"], ["T", "tenor"], ["B", "bass"]];
 const VCOL = { S: "#7b2f3a", A: "#6f8a68", T: "#a37a4a", B: "#4f6475" };
 const TEMPOS = [[0.75, "slow"], [0.9, "steady"], [1, "full speed"]];
@@ -635,7 +641,7 @@ function loadTune(keepPos = false) {
 }
 function startTune() {
   loadTune(true);
-  const c = audio(), from = tune.pos;
+  const c = audio(), from = tune.pos, t0 = c.currentTime + 0.05;   // one clock reading for every note
   tuneGains = {};
   for (const [k] of VOICE_PARTS) {
     const g = c.createGain(); g.gain.value = voiceLevel(k); g.connect(c.destination); tuneGains[k] = g;
@@ -644,14 +650,14 @@ function startTune() {
   tune.sung.forEach(n => { if (n.t + n.d <= from) n.result = "skip"; });
   try {
     const first = tune.sung.find(n => n.t + n.d > from);
-    if (first) singNote(first.m, 0, 1.3, 0.26);          // your starting note, before the music begins
+    if (first) singNote(first.m, 0, 1.3, 0.26, null, t0);  // your starting note, before the music begins
     for (const [k] of VOICE_PARTS) for (const n of tune.v[k]) {
       if (n.t + n.d <= from) continue;
       const s0 = Math.max(n.t, from);
-      singNote(n.m, LEAD + s0 - from, (n.t + n.d - s0) * 0.94, 0.16, tuneGains[k]);
+      singNote(n.m, LEAD + s0 - from, (n.t + n.d - s0) * 0.94, 0.16, tuneGains[k], t0);
     }
   } catch (e) {}
-  tune.start = c.currentTime + LEAD - from;            // song time = audio clock − start
+  tune.start = t0 + LEAD - from;                       // song time = audio clock − start (same clock as the notes)
   renderTune();
   const frame = () => {
     if (!tune || tune.start === null) return;
@@ -739,7 +745,7 @@ function renderTune() {
   document.getElementById("setBtn").innerHTML = `${tune.mine ? cap(partName(tune.mine)) : "Listen"} · ${acc(keyName(tune.key))} · ${TEMPOS.find(x => x[0] === singCfg.tempo)[1]}`;
   document.getElementById("voices").innerHTML = VOICE_PARTS.map(([k, name]) =>
     `<button class="vchip ${singCfg.hear[k] ? "on" : ""} ${k === tune.mine ? "mine" : ""}" onclick="toggleVoice('${k}')" aria-label="${name}: ${singCfg.hear[k] ? "on" : "muted"}">
-      <span class="sw" style="background:${VCOL[k]}"></span>${name}${k === tune.mine ? `<span class="you">your part</span>` : ""}</button>`).join("");
+      <span class="sw" style="background:${VCOL[k]}"></span>${name}${k === (tune.T.melody || "S") ? `<span class="mel">♪ melody</span>` : ""}</button>`).join("");
   const best = tune.mine && (singCfg.tuneBest || {})[tune.T.id + ":" + tune.mine];
   document.getElementById("score").textContent = listening && best !== undefined && best !== null && tune.mine ? `best ${best}% singing ${partName(tune.mine)}` : "";
   if (tune.start === null && !tune.done) { const s = document.getElementById("sstatus"); s.innerHTML = ""; s.className = "status"; }

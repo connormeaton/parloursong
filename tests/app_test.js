@@ -65,7 +65,16 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     check("the key is remembered for that carol only", JSON.parse(localStorage.d.parloursong_v1).sing.keys.silent === -5 && keyShift(TUNES[0]) === 0);
     setKey(4); closePicker(); check("up a major 3rd → D, with F♯ spelled as a sharp", tune.key === 2 && tune.v.S.some(n => tpc(n.m) === "F♯") && !tune.v.S.some(n => tpc(n.m).includes("♭")));
     setKey(-5); closePicker();
-    // voices
+    check("the soprano button is marked as the melody", /soprano<span class="mel">♪ melody/.test(els.voices.innerHTML) && (els.voices.innerHTML.match(/melody/g) || []).length === 1);
+    // all four voices in step even when setting up the notes takes time (the audio clock keeps running meanwhile)
+    {
+      audio(); const realOsc = ctx.createOscillator.bind(ctx), at = [];
+      ctx.createOscillator = () => { ctx.currentTime += 0.002; const o = realOsc(), st = o.start; o.start = t => { at.push([o.frequency.value, t]); st(t); }; return o; };
+      startTune();
+      const t0 = tune.start, starts = k => at.filter(([f]) => Math.abs(f - midiF(tune.v[k][0].m)) < 0.01).map(x => x[1]);
+      check("the first chord's four notes start at exactly the same moment", ["S","A","T","B"].every(k => starts(k).some(x => Math.abs(x - (t0 + tune.v[k][0].t)) < 1e-9)));
+      stopTune(); ctx.createOscillator = realOsc; ctx.currentTime = 0;
+    }
     let n0 = log.filter(e => e[0] === "start").length;
     toggleVoice("T"); check("paused: muting tenor plays the chord of the other three", !singCfg.hear.T && log.filter(e => e[0] === "start").length - n0 === 3);
     toggleVoice("T");
@@ -99,7 +108,7 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     singAgain(); check("■ stop pauses where you were", tune.start === null && tune.pos > 2.9 && els.playBtn.innerHTML.includes("<span>from here</span>"));
     skipExercise(); check("⟲ top rewinds", tune.pos === 0 && els.playBtn.innerHTML.includes("<span>sing</span>"));
     setSing("mine", "S"); closePicker();
-    check("choosing Soprano: your part starts on C4 in F, and the soprano button says your part", tune.sung[0].m === 60 && /soprano<span class="you">your part/.test(els.voices.innerHTML));
+    check("choosing Soprano: your part starts on C4 in F", tune.sung[0].m === 60);
     setSing("mine", "listen"); closePicker();
     check("just listen: nothing outlined, ▶ says play", tune.mine === null && els.playBtn.innerHTML.includes("<span>play</span>") && !els.lane.innerHTML.includes('class="nb'));
     setSing("mine", "A"); closePicker();
