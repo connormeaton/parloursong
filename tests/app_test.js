@@ -97,6 +97,9 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     check("live feedback: flat — up a little", els.sstatus.innerHTML.startsWith("flat"));
     singAgain(); check("■ stop pauses where you were", tune.start === null && tune.pos > 2.9 && els.playBtn.innerHTML.includes("<span>from here</span>"));
     skipExercise(); check("⟲ top rewinds", tune.pos === 0 && els.playBtn.innerHTML.includes("<span>sing</span>"));
+    setSing("mine", "S"); closePicker(); startTune(); tuneStep(-1.5, null);
+    check("choosing Soprano: your first note in F is C4, and the soprano button says your part", els.sstatus.innerHTML.startsWith("your first note (soprano): C") && els.sstatus.innerHTML.includes("<sub>4</sub>") && /soprano<span class="you">your part/.test(els.voices.innerHTML));
+    stopTune(); skipExercise();
     setSing("mine", "listen"); closePicker();
     check("just listen: nothing outlined, ▶ says play", tune.mine === null && els.playBtn.innerHTML.includes("<span>play</span>") && !els.lane.innerHTML.includes('class="nb'));
     setSing("mine", "A"); closePicker();

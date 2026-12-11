@@ -104,6 +104,7 @@
   .vchip.on { color: var(--ink); border-color: var(--faint); }
   .vchip.on .sw { opacity: 1; }
   .vchip.mine { border: 1.5px solid var(--accent); font-weight: 600; }
+  .vchip .you { font-size: 11px; font-style: italic; font-weight: 400; color: var(--accent); line-height: 1; margin-top: -2px; }
   .vchip:active { transform: scale(.96); }
   #tuneBtn { margin: 2px 0 2px; }
   .lane .key { font-size: 12px; font-style: italic; fill: var(--soft); dominant-baseline: central; }
@@ -526,7 +527,7 @@ function openSingSettings() {
   let s = `<div class="grp">your voice</div><div class="chips">` +
     Object.keys(VOICE_RANGE).map(v => chip(singCfg.voice === v, cap(v), `setSing('voice','${v}')`)).join("") + `</div>`;
   if (singCfg.drill === "tune") {
-    s = `<div class="grp">you sing</div><div class="chips">` +
+    s = `<div class="grp">your part · the one you sing and get marked on</div><div class="chips">` +
       VOICE_PARTS.map(([k, name]) => chip(myPart() === k, cap(name), `setSing('mine','${k}')`)).join("") +
       chip(myPart() === null, "just listen", `setSing('mine','listen')`) + `</div>`;
     const T = TUNES.find(x => x.id === singCfg.tune) || TUNES[0], sh = keyShift(T);
@@ -705,7 +706,7 @@ function tuneStep(st, f) {
   }
   if (st < tune.pos) {
     const first = tune.sung.find(n => n.t + n.d > tune.pos);
-    s.innerHTML = first ? `your first note: ${acc(tpc(first.m))}<sub>${Math.floor(first.m / 12) - 1}</sub> · ${Math.ceil(tune.pos - st)}…` : `${Math.ceil(tune.pos - st)}…`;
+    s.innerHTML = first ? `your first note (${partName(tune.mine)}): ${acc(tpc(first.m))}<sub>${Math.floor(first.m / 12) - 1}</sub> · ${Math.ceil(tune.pos - st)}…` : `${Math.ceil(tune.pos - st)}…`;
     s.className = "status";
   } else if (!tune.mine) { s.innerHTML = "listening · tap a voice to bring it in or out"; s.className = "status"; }
   else if (c !== null) { const ok = Math.abs(c) <= TUNE_TOL; s.innerHTML = ok ? "on it" : c < 0 ? "flat — up a little" : "sharp — down a little"; s.className = "status " + (ok ? "intune" : "off"); }
@@ -732,7 +733,7 @@ function renderTune() {
   setTabs("tune");
   document.getElementById("tuneBtn").innerHTML = `<b>${tune.T.name}</b><span class="caret">▼</span>`;
   document.getElementById("psub").innerHTML = tune.mine
-    ? `in ${keyName(tune.key)} · you sing ${partName(tune.mine)} · tap a voice to mute it` : `in ${keyName(tune.key)} · tap a voice to hear it or mute it`;
+    ? `in ${keyName(tune.key)} · you sing ${partName(tune.mine)} · voice buttons mute and unmute` : `in ${keyName(tune.key)} · voice buttons mute and unmute`;
   const playing = tune.start !== null, label = playing ? "stop" : tune.pos > 0.05 ? "from here" : tune.mine ? "sing" : "play";
   const pb = document.getElementById("playBtn");
   pb.innerHTML = (playing ? `<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>`
@@ -742,7 +743,7 @@ function renderTune() {
   document.getElementById("setBtn").innerHTML = `${tune.mine ? cap(partName(tune.mine)) : "Listen"} · ${acc(keyName(tune.key))} · ${TEMPOS.find(x => x[0] === singCfg.tempo)[1]}`;
   document.getElementById("voices").innerHTML = VOICE_PARTS.map(([k, name]) =>
     `<button class="vchip ${singCfg.hear[k] ? "on" : ""} ${k === tune.mine ? "mine" : ""}" onclick="toggleVoice('${k}')" aria-label="${name}: ${singCfg.hear[k] ? "on" : "muted"}">
-      <span class="sw" style="background:${VCOL[k]}"></span>${name}</button>`).join("");
+      <span class="sw" style="background:${VCOL[k]}"></span>${name}${k === tune.mine ? `<span class="you">your part</span>` : ""}</button>`).join("");
   const best = tune.mine && (singCfg.tuneBest || {})[tune.T.id + ":" + tune.mine];
   document.getElementById("score").textContent = !listening ? "tap the mic to have your part checked"
     : best !== undefined && best !== null && tune.mine ? `best ${best}% singing ${partName(tune.mine)}`
