@@ -77,12 +77,13 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     toggleVoice("B"); check("muting bass while playing turns its volume to 0", tuneGains.B.gain.value === 0);
     toggleVoice("B"); check("and back on", tuneGains.B.gain.value === 1 && tuneGains.A.gain.value === 0.45);
     const at = st => tune.sung.find(n => st >= n.t && st < n.t + n.d);
-    tuneStep(2, null); check("mic off: it tells you your note but marks nothing", els.sstatus.innerHTML.startsWith("sing") && tune.trail.length === 0);
+    tuneStep(-1.5, null); check("no count-in text", els.sstatus.innerHTML === "");
+    tuneStep(2, null); check("mic off: no text, nothing marked", els.sstatus.innerHTML === "" && tune.trail.length === 0);
     const w = tune.v.S.find(n => n.w === "lent");
     tuneStep(w.t + 0.01, null); check("the syllable being sung is lit: 'lent'", /class="wd on"[^>]*>lent</.test(els.lane.innerHTML));
     for (let st = 0; st < tune.end + 0.5; st += 0.05) tuneStep(st, null);
-    check("mic off: the end, no score", tune.done && els.sstatus.innerHTML.startsWith("the end") && !tune.sung.some(n => n.result === "miss"));
-    check("the bottom line says how to get your part checked", els.score.textContent.includes("mic"));
+    check("mic off: the end, no score, no text", tune.done && els.sstatus.innerHTML === "" && !tune.sung.some(n => n.result === "miss"));
+    check("no instructions on screen while paused", (renderTune(), els.sstatus.innerHTML === "" && els.score.textContent === "" && !els.psub.innerHTML.includes("tap")));
     // with the mic
     toggleMic(); check("the mic button turns listening on", listening && document.body.classList.contains("listen"));
     startTune();
@@ -97,9 +98,8 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     check("live feedback: flat — up a little", els.sstatus.innerHTML.startsWith("flat"));
     singAgain(); check("■ stop pauses where you were", tune.start === null && tune.pos > 2.9 && els.playBtn.innerHTML.includes("<span>from here</span>"));
     skipExercise(); check("⟲ top rewinds", tune.pos === 0 && els.playBtn.innerHTML.includes("<span>sing</span>"));
-    setSing("mine", "S"); closePicker(); startTune(); tuneStep(-1.5, null);
-    check("choosing Soprano: your first note in F is C4, and the soprano button says your part", els.sstatus.innerHTML.startsWith("your first note (soprano): C") && els.sstatus.innerHTML.includes("<sub>4</sub>") && /soprano<span class="you">your part/.test(els.voices.innerHTML));
-    stopTune(); skipExercise();
+    setSing("mine", "S"); closePicker();
+    check("choosing Soprano: your part starts on C4 in F, and the soprano button says your part", tune.sung[0].m === 60 && /soprano<span class="you">your part/.test(els.voices.innerHTML));
     setSing("mine", "listen"); closePicker();
     check("just listen: nothing outlined, ▶ says play", tune.mine === null && els.playBtn.innerHTML.includes("<span>play</span>") && !els.lane.innerHTML.includes('class="nb'));
     setSing("mine", "A"); closePicker();

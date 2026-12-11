@@ -704,13 +704,9 @@ function tuneStep(st, f) {
     for (const n of tune.sung) if (!n.result && st >= n.t + n.d)
       n.result = n.frames > 0 && n.voiced >= 0.3 * n.frames && n.hits >= 0.5 * n.voiced ? "hit" : "miss";
   }
-  if (st < tune.pos) {
-    const first = tune.sung.find(n => n.t + n.d > tune.pos);
-    s.innerHTML = first ? `your first note (${partName(tune.mine)}): ${acc(tpc(first.m))}<sub>${Math.floor(first.m / 12) - 1}</sub> · ${Math.ceil(tune.pos - st)}…` : `${Math.ceil(tune.pos - st)}…`;
-    s.className = "status";
-  } else if (!tune.mine) { s.innerHTML = "listening · tap a voice to bring it in or out"; s.className = "status"; }
-  else if (c !== null) { const ok = Math.abs(c) <= TUNE_TOL; s.innerHTML = ok ? "on it" : c < 0 ? "flat — up a little" : "sharp — down a little"; s.className = "status " + (ok ? "intune" : "off"); }
-  else if (cur) { s.innerHTML = `sing ${acc(tpc(cur.m))}`; s.className = "status"; }
+  // only live feedback on your singing (mic on); no instructions
+  if (c !== null && st >= tune.pos) { const ok = Math.abs(c) <= TUNE_TOL; s.innerHTML = ok ? "on it" : c < 0 ? "flat — up a little" : "sharp — down a little"; s.className = "status " + (ok ? "intune" : "off"); }
+  else { s.innerHTML = ""; s.className = "status"; }
   drawLane(st);
   if (st > tune.end + 0.4) finishTune();
 }
@@ -725,7 +721,7 @@ function finishTune() {
     singCfg.tuneBest[key] = Math.max(singCfg.tuneBest[key] || 0, pct); save();
     s.innerHTML = pct >= 50 ? `✓ ${hit} of ${n} notes · ${pct}%` : `${hit} of ${n} notes — try it slower?`;
     s.className = "status " + (pct >= 50 ? "intune" : "off");
-  } else { s.innerHTML = "the end · ▶ to hear it again"; s.className = "status"; }
+  } else { s.innerHTML = ""; s.className = "status"; }
   renderTune();
 }
 function renderTune() {
@@ -733,7 +729,7 @@ function renderTune() {
   setTabs("tune");
   document.getElementById("tuneBtn").innerHTML = `<b>${tune.T.name}</b><span class="caret">▼</span>`;
   document.getElementById("psub").innerHTML = tune.mine
-    ? `in ${keyName(tune.key)} · you sing ${partName(tune.mine)} · voice buttons mute and unmute` : `in ${keyName(tune.key)} · voice buttons mute and unmute`;
+    ? `in ${keyName(tune.key)} · you sing ${partName(tune.mine)}` : `in ${keyName(tune.key)}`;
   const playing = tune.start !== null, label = playing ? "stop" : tune.pos > 0.05 ? "from here" : tune.mine ? "sing" : "play";
   const pb = document.getElementById("playBtn");
   pb.innerHTML = (playing ? `<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>`
@@ -745,14 +741,8 @@ function renderTune() {
     `<button class="vchip ${singCfg.hear[k] ? "on" : ""} ${k === tune.mine ? "mine" : ""}" onclick="toggleVoice('${k}')" aria-label="${name}: ${singCfg.hear[k] ? "on" : "muted"}">
       <span class="sw" style="background:${VCOL[k]}"></span>${name}${k === tune.mine ? `<span class="you">your part</span>` : ""}</button>`).join("");
   const best = tune.mine && (singCfg.tuneBest || {})[tune.T.id + ":" + tune.mine];
-  document.getElementById("score").textContent = !listening ? "tap the mic to have your part checked"
-    : best !== undefined && best !== null && tune.mine ? `best ${best}% singing ${partName(tune.mine)}`
-    : "headphones help: the mic hears your voice, not the phone";
-  if (tune.start === null && !tune.done) {
-    const s = document.getElementById("sstatus");
-    s.innerHTML = tune.pos > 0.05 ? "paused · tap the music to hear the chord" : "tap ▶ to start · drag the music to move";
-    s.className = "status";
-  }
+  document.getElementById("score").textContent = listening && best !== undefined && best !== null && tune.mine ? `best ${best}% singing ${partName(tune.mine)}` : "";
+  if (tune.start === null && !tune.done) { const s = document.getElementById("sstatus"); s.innerHTML = ""; s.className = "status"; }
 }
 // the lane: every voice as a coloured line of bars scrolling toward the playhead; yours outlined, with your voice's trail
 function drawLane(st) {
