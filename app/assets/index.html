@@ -570,31 +570,32 @@ function flipSing(k, v) {
 }
 // ---------- tunes: four-part (SATB) carols — hear any voices, sing yours, over a scrolling lane ----------
 // Sources: Praetorius 1609, Gruber and Holst hymn settings (Mutopia Project, public domain); Auld Lang Syne set for Parlour Song.
-// Notes are "pitch:beats" in quarter-note beats (r = rest). key = the tonic (0 = C … 11 = B).
+// Notes are "pitch:beats" in quarter-note beats (r = rest). bpm = a gentle singing pace (quarter notes per minute;
+// Silent Night's 6/8 lilt: 56 gives an eighth note of 112). key = the tonic (0 = C … 11 = B).
 // words: one syllable per soprano note ("_" holds the previous syllable over another note); first verses, public domain.
 const TUNES = [
-  { id: "rose", name: "Lo, How a Rose E'er Blooming", sub: "Praetorius, 1609", bpm: 100, key: 5, words: "Lo, how a Rose e'er bloom- ing From ten- der stem hath sprung! Of Jes- se's lin- eage com- ing As men of old have sung. It came, a flow- 'ret bright, A- mid the cold of win- ter, When half- spent was the night.", poet: "Theodore Baker, 1894",
+  { id: "rose", name: "Lo, How a Rose E'er Blooming", sub: "Praetorius, 1609", bpm: 72, key: 5, words: "Lo, how a Rose e'er bloom- ing From ten- der stem hath sprung! Of Jes- se's lin- eage com- ing As men of old have sung. It came, a flow- 'ret bright, A- mid the cold of win- ter, When half- spent was the night.", poet: "Theodore Baker, 1894",
     voices: {
     S: "C5:2 C5:1 C5:1 D5:1 C5:1 C5:2 A4:2 Bb4:2 A4:1 G4:2 F4:2 E4:1 F4:2 C5:2 C5:1 C5:1 D5:1 C5:1 C5:2 A4:2 Bb4:2 A4:1 G4:2 F4:2 E4:1 F4:2 r:1 A4:1 G4:1 E4:1 F4:1 D4:1 C4:2 r:1 C5:1 C5:1 C5:1 D5:1 C5:1 C5:2 A4:2 Bb4:2 A4:1 G4:2 F4:2 E4:1 F4:4",
     A: "A4:2 A4:1 F4:1 F4:1 F4:1 E4:2 D4:2 D4:2 C4:1 C4:1 D4:1.5 A3:0.5 C4:1 C4:1 C4:2 A4:2 A4:1 F4:1 F4:1 F4:1 E4:2 D4:2 D4:2 C4:1 C4:1 D4:1.5 A3:0.5 C4:1 C4:1 C4:2 r:1 F4:1 D4:1 C4:1 C4:1 B3:1 C4:0.5 D4:0.5 E4:1 r:1 E4:1 G4:1 F4:1 F4:1 F4:1 E4:2 D4:2 D4:2 F4:1 D4:1 E4:1 F4:1 G4:1 C4:1 C4:4",
     T: "C4:2 C4:1 A3:1 Bb3:1 A3:1 G3:2 F3:2 F3:2 A3:1 C4:1 Bb3:1 A3:2 G3:1 A3:2 C4:2 C4:1 A3:1 Bb3:1 A3:1 G3:2 F3:2 F3:2 A3:1 C4:1 Bb3:1 A3:2 G3:1 A3:2 r:1 C4:1 Bb3:1 A3:1 A3:1 G3:1 G3:2 r:1 G3:1 G3:1 A3:1 Bb3:1 A3:1 G3:2 Gb3:2 G3:2 C4:1 Bb3:1 A3:2 G3:2 A3:4",
     B: "F3:2 F3:1 F3:1 Bb3:1 F3:1 C3:2 D3:2 Bb2:2 F3:1 E3:1 D3:2 C3:2 F2:2 F3:2 F3:1 F3:1 Bb3:1 F3:1 C3:2 D3:2 Bb2:2 F3:1 E3:1 D3:2 C3:2 F2:2 r:1 F3:1 G3:1 A3:1 F3:1 G3:1 C3:2 r:1 C3:1 E3:1 F3:1 Bb2:1 F3:1 C3:2 D3:2 G2:2 A2:1 Bb2:1 C3:2 C3:2 F2:4",
   } },
-  { id: "silent", name: "Silent Night", sub: "Gruber, 1818", bpm: 84, key: 10, words: "Si- _ lent night, Ho- _ ly night, All is calm, all is bright, Round yon Vir- _ gin Mo- ther and child, Ho- ly In- fant so ten- der and mild, Sleep in heav- en- ly peace, Sleep in _ heav- en- _ ly peace.", poet: "John Freeman Young",
+  { id: "silent", name: "Silent Night", sub: "Gruber, 1818", bpm: 56, key: 10, words: "Si- _ lent night, Ho- _ ly night, All is calm, all is bright, Round yon Vir- _ gin Mo- ther and child, Ho- ly In- fant so ten- der and mild, Sleep in heav- en- ly peace, Sleep in _ heav- en- _ ly peace.", poet: "John Freeman Young",
     voices: {
     S: "F4:0.75 G4:0.25 F4:0.5 D4:1.5 F4:0.75 G4:0.25 F4:0.5 D4:1.5 C5:1 C5:0.5 A4:1.5 Bb4:1 Bb4:0.5 F4:1.5 G4:1 G4:0.5 Bb4:0.75 A4:0.25 G4:0.5 F4:0.75 G4:0.25 F4:0.5 D4:1.5 G4:1 G4:0.5 Bb4:0.75 A4:0.25 G4:0.5 F4:0.75 G4:0.25 F4:0.5 D4:1.5 C5:1 C5:0.5 Eb5:0.75 C5:0.25 A4:0.5 Bb4:1.5 D5:1.5 Bb4:0.75 F4:0.25 D4:0.5 F4:0.75 Eb4:0.25 C4:0.5 Bb3:3",
     A: "D4:0.75 Eb4:0.25 D4:0.5 Bb3:1.5 D4:0.75 Eb4:0.25 D4:0.5 Bb3:1.5 Eb4:1 Eb4:0.5 C4:1.5 D4:1 D4:0.5 D4:1.5 Eb4:1 Eb4:0.5 G4:0.75 F4:0.25 Eb4:0.5 D4:0.75 Eb4:0.25 D4:0.5 Bb3:1.5 Eb4:1 Eb4:0.5 G4:0.75 F4:0.25 Eb4:0.5 D4:0.75 Eb4:0.25 D4:0.5 Bb3:1.5 Eb4:1 Eb4:0.5 A4:0.75 Eb4:0.25 C4:0.5 D4:1.5 F4:1.5 D4:0.75 F4:0.25 Bb3:0.5 D4:0.75 C4:0.25 A3:0.5 Bb3:3",
     T: "Bb3:1 Bb3:0.5 F3:1.5 Bb3:1 Bb3:0.5 F3:1.5 A3:1 A3:0.5 F3:1.5 F3:1 F3:0.5 Bb3:1.5 Bb3:1 Bb3:0.5 G3:0.75 A3:0.25 Bb3:0.5 Bb3:0.75 Bb3:0.25 Bb3:0.5 F3:1.5 Bb3:1 Bb3:0.5 G3:0.75 A3:0.25 Bb3:0.5 Bb3:0.75 Bb3:0.25 Bb3:0.5 F3:1.5 A3:1 A3:0.5 C4:0.75 A3:0.25 F3:0.5 F3:1.5 Bb3:1.5 Bb3:1 F3:0.5 F3:0.75 F3:0.25 Eb3:0.5 D3:3",
     B: "Bb2:1 Bb2:0.5 Bb2:1.5 Bb2:1 Bb2:0.5 Bb2:1.5 F3:1 F3:0.5 F3:1.5 Bb2:1 Bb2:0.5 Bb2:1.5 Eb3:1 Eb3:0.5 Eb3:0.75 Eb3:0.25 Eb3:0.5 Bb2:0.75 Bb2:0.25 Bb2:0.5 Bb2:1.5 Eb3:1 Eb3:0.5 Eb3:0.75 Eb3:0.25 Eb3:0.5 Bb2:0.75 Bb2:0.25 Bb2:0.5 Bb2:1.5 F3:1 F3:0.5 F3:0.75 F3:0.25 F3:0.5 Bb2:2 Bb2:1 F3:1 F3:0.5 F2:0.75 F2:0.25 F2:0.5 Bb2:3",
   } },
-  { id: "bleak", name: "In the Bleak Midwinter", sub: "Holst, 1906", bpm: 76, key: 5, words: "In the bleak _ mid- win- ter, Frost- y wind made moan, Earth stood hard as i- ron, Wa- ter like a stone; Snow had fall- en, snow on snow, Snow _ on _ snow, In the bleak _ mid- win- ter, Long _ a- _ go.", poet: "Christina Rossetti, 1872",
+  { id: "bleak", name: "In the Bleak Midwinter", sub: "Holst, 1906", bpm: 60, key: 5, words: "In the bleak _ mid- win- ter, Frost- y wind made moan, Earth stood hard as i- ron, Wa- ter like a stone; Snow had fall- en, snow on snow, Snow _ on _ snow, In the bleak _ mid- win- ter, Long _ a- _ go.", poet: "Christina Rossetti, 1872",
     voices: {
     S: "A4:1 A4:1.5 Bb4:0.5 C5:1 A4:1 G4:2 F4:2 G4:1.5 A4:0.5 G4:1 D4:1 G4:3 r:1 A4:1.5 Bb4:0.5 C5:1 A4:1 G4:2 F4:2 G4:1 A4:1 G4:1.5 F4:0.5 F4:3 r:1 Bb4:1.5 A4:0.5 Bb4:1 C5:1 D5:1 D5:1 A4:2 C5:1 A4:1 G4:1 F4:1 E4:3 A4:1 A4:1.5 Bb4:0.5 C5:1 A4:1 G4:2 F4:2 G4:1 A4:1 G4:1.5 F4:0.5 F4:3",
     A: "F4:1 F4:1.5 F4:0.5 F4:1 C4:1 D4:2 D4:2 D4:1.5 D4:0.5 D4:1 C4:1 Bb3:3 r:1 C4:1.5 F4:0.5 F4:1 C4:1 D4:2 D4:2 F4:1 F4:1 E4:1.5 F4:0.5 F4:3 r:1 F4:1.5 F4:0.5 F4:1 Eb4:1 D4:1 D4:1 F4:2 F4:1 E4:1 D4:1 D4:1 C4:3 C4:1 C4:1.5 F4:0.5 F4:1 C4:1 D4:2 D4:2 F4:2 E4:1.5 F4:0.5 F4:3",
     T: "C4:1 C4:1.5 C4:0.5 C4:1 F3:1 A3:2 A3:2 G3:1.5 D3:0.5 D3:1 F3:1 F3:2 E3:1 r:1 F3:1.5 C4:0.5 C4:1 F3:1 A3:2 A3:2 D4:1 D4:1 Bb3:1.5 A3:0.5 A3:3 r:1 Bb3:1.5 C4:0.5 Bb3:1 A3:1 Bb3:1 Bb3:1 A3:2 F3:1 C4:1 Bb3:1 A3:1 G3:3 F3:1 F3:1.5 C4:0.5 C4:1 F3:1 A3:2 A3:2 D4:2 Bb3:1.5 A3:0.5 A3:3",
     B: "F3:1 F3:1.5 G3:0.5 A3:1 F3:1 D3:2 D3:2 Bb2:1.5 C3:0.5 Bb2:1 A2:1 G2:2 C3:1 r:1 F3:1.5 G3:0.5 A3:1 F3:1 D3:2 D3:2 Bb2:1 Bb2:1 C3:1.5 F3:0.5 F3:3 r:1 D3:1.5 F3:0.5 D3:1 C3:1 Bb2:1 Bb2:1 D3:2 A2:1 A2:1 Bb2:1 Bb2:1 C3:3 F3:1 F3:1.5 G3:0.5 A3:1 F3:1 D3:2 D3:2 Bb2:2 C3:1.5 F3:0.5 F3:3",
   } },
-  { id: "auld", name: "Auld Lang Syne", sub: "Scottish air · set for Parlour Song", bpm: 84, key: 5, words: "Should auld ac- quaint- ance be for- got, And nev- er brought to mind? Should auld ac- quaint- ance be for- got, And days o' auld lang syne?", poet: "Robert Burns, 1788",
+  { id: "auld", name: "Auld Lang Syne", sub: "Scottish air · set for Parlour Song", bpm: 66, key: 5, words: "Should auld ac- quaint- ance be for- got, And nev- er brought to mind? Should auld ac- quaint- ance be for- got, And days o' auld lang syne?", poet: "Robert Burns, 1788",
     voices: {
     S: "C4:1 F4:1.5 F4:.5 F4:1 A4:1 G4:1.5 F4:.5 G4:1 A4:1 F4:1.5 F4:.5 A4:1 C5:1 D5:3 D5:1 C5:1.5 A4:.5 A4:1 F4:1 G4:1.5 F4:.5 G4:1 A4:1 F4:1.5 D4:.5 D4:1 C4:1 F4:3",
     A: "Bb3:1 C4:4 E4:3 F4:1 C4:2 F4:2 F4:4 F4:3 C4:1 E4:3 F4:1 D4:2 Bb3:1 Bb3:1 A3:3",
