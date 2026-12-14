@@ -51,12 +51,21 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     check("every carol has one syllable (or a hold) per soprano note", TUNES.every(T => T.words.split(" ").length === parseTune(T.voices.S).length && T.words.split(" ")[0] !== "_"));
     check("Lo, How a Rose soprano starts C C C D C C A B♭ A G F", parseTune(TUNES[0].voices.S).slice(0, 11).map(n => tpc(n.m)).join(" ") === "C C C D C C A B♭ A G F");
     check("each voice stays in its range", TUNES.every(T => ["S","A","T","B"].every(k => parseTune(T.voices[k]).every(n => n.m >= VOICE_RANGE[{S:"soprano",A:"alto",T:"tenor",B:"bass"}[k]][0] - 2 && n.m <= VOICE_RANGE[{S:"soprano",A:"alto",T:"tenor",B:"bass"}[k]][1] + 2))));
-    check("the words go along the bottom, the first syllable lit at the start", els.lane.innerHTML.includes('class="wd on"') && els.lane.innerHTML.includes(">Si-<"));
+    check("the words go along the bottom, the first syllable lit at the start", /class="wd[^"]* on/.test(els.lane.innerHTML) && els.lane.innerHTML.includes(">Si-<"));
     singCfg.voice = "alto"; singCfg.mine = null; singCfg.tune = "rose"; loadTune();
     check("carol dropdown, four voice buttons, lane with all voices", els.tuneBtn.innerHTML.includes("Lo, How a Rose") && (els.voices.innerHTML.match(/vchip/g) || []).length === 4 && els.lane.innerHTML.includes("#4f6475") && els.lane.innerHTML.includes('class="nb'));
     check("your part defaults from your voice: alto", tune.mine === "A" && els.psub.innerHTML.includes("alto") && els.voices.innerHTML.includes("mine"));
     openTunePicker(); check("carol menu lists the four, with poets, and a tick on the current one", ["Lo, How a Rose", "Silent Night", "Bleak Midwinter", "Auld Lang Syne", "Rossetti"].every(n => els.plist.innerHTML.includes(n)) && (els.plist.innerHTML.match(/✓/g) || []).length === 1);
     pickTune("silent"); check("picking a carol loads it", tune.T.id === "silent" && els.tuneBtn.innerHTML.includes("Silent Night") && !els.sheet.classList.contains("open"));
+    // ways to see the music
+    check("karaoke by default: syllables in the bars, a bouncing ball", els.lane.innerHTML.includes('class="ball"') && els.lane.innerHTML.includes("kw") && els.viewBtn.innerHTML.includes("Karaoke"));
+    cycleView(); check("⇄ moves to rising words", singCfg.view === "words" && els.lane.innerHTML.includes("wd rw") && els.viewBtn.innerHTML.includes("Rising words"));
+    cycleView(); check("then shape notes, with the legend", singCfg.view === "shapes" && (els.lane.innerHTML.match(/class="shp/g) || []).length > 6 && els.lane.innerHTML.includes(">sol<"));
+    cycleView(); check("then notation: staff, clef, time signature 6/8 for Silent Night", singCfg.view === "staff" && (els.lane.innerHTML.match(/class="stl"/g) || []).length >= 5 && els.lane.innerHTML.includes('class="clef"') && els.lane.innerHTML.includes(">6<") && els.lane.innerHTML.includes(">8<"));
+    check("notation in B♭: two flats in the key signature", (els.lane.innerHTML.match(/class="ksig"[^>]*>♭/g) || []).length === 2);
+    cycleView(); cycleView(); check("and round again to karaoke", singCfg.view === "lane");
+    check("the other parts get the words too", tune.v.A[0].w === tune.v.S[0].w && tune.v.B.some(n => n.w === "night,"));
+    openSingSettings(); check("settings: show the music as …", els.plist.innerHTML.includes("show the music as") && els.plist.innerHTML.includes("Shape notes")); closePicker();
     // key
     const s0 = tune.v.S[0].m;
     openSingSettings(); check("settings offer every key, B♭ marked as written", els.plist.innerHTML.includes("as written") && (els.plist.innerHTML.match(/setKey/g) || []).length === 12);
@@ -89,7 +98,7 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     tuneStep(-1.5, null); check("no count-in text", els.sstatus.innerHTML === "");
     tuneStep(2, null); check("mic off: no text, nothing marked", els.sstatus.innerHTML === "" && tune.trail.length === 0);
     const w = tune.v.S.find(n => n.w === "lent");
-    tuneStep(w.t + 0.01, null); check("the syllable being sung is lit: 'lent'", /class="wd on"[^>]*>lent</.test(els.lane.innerHTML));
+    tuneStep(w.t + 0.01, null); check("the syllable being sung is lit: 'lent'", /class="wd[^"]* on[^"]*"[^>]*>lent</.test(els.lane.innerHTML));
     for (let st = 0; st < tune.end + 0.5; st += 0.05) tuneStep(st, null);
     check("mic off: the end, no score, no text", tune.done && els.sstatus.innerHTML === "" && !tune.sung.some(n => n.result === "miss"));
     check("no instructions on screen while paused", (renderTune(), els.sstatus.innerHTML === "" && els.score.textContent === "" && !els.psub.innerHTML.includes("tap")));
@@ -110,7 +119,9 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     setSing("mine", "S"); closePicker();
     check("choosing Soprano: your part starts on C4 in F", tune.sung[0].m === 60);
     setSing("mine", "listen"); closePicker();
-    check("just listen: nothing outlined, ▶ says play", tune.mine === null && els.playBtn.innerHTML.includes("<span>play</span>") && !els.lane.innerHTML.includes('class="nb'));
+    check("just listen: ▶ says play, the karaoke view follows the melody", tune.mine === null && els.playBtn.innerHTML.includes("<span>play</span>") && focusPart() === "S" && els.lane.innerHTML.includes('stroke="#7b2f3a"'));
+    setView("parts"); check("four parts view: nothing outlined when just listening", !els.lane.innerHTML.includes('class="nb') && els.lane.innerHTML.includes("#4f6475"));
+    setView("lane");
     setSing("mine", "A"); closePicker();
     check("back button stops the music first", (startTune(), handleBack() === true && tune.start === null));
     toggleMic(); check("mic off again", !listening);

@@ -116,6 +116,41 @@
   .lane .ph { stroke: var(--accent); stroke-width: 1.5; opacity: .6; }
   .lane .wband { fill: var(--card); opacity: .7; }
   .lane .wd { font-size: 14px; fill: var(--soft); dominant-baseline: central; pointer-events: none; }
+  .lane text { pointer-events: none; }
+  .lanebox { position: relative; }
+  .viewbtn { position: absolute; top: 2px; right: 0; background: var(--card); border: 1px solid var(--faint); border-radius: 999px;
+             padding: 3px 11px; font: inherit; font-size: 14px; font-style: italic; color: var(--soft); box-shadow: 0 2px 6px var(--shadow); }
+  .viewbtn span { color: var(--accent); font-style: normal; }
+  .viewbtn:active { background: var(--accent); color: var(--card); }
+  .lane .home { font-size: 11px; font-style: italic; fill: var(--faint); text-anchor: end; }
+  .lane .kw { font-size: 13.5px; fill: var(--ink); }
+  .lane .kw.hit { fill: var(--card); }
+  .lane .ball { fill: var(--accent); }
+  .lane .rw { font-size: 17px; fill: var(--ink); }
+  .lane .rw.on { font-size: 19px; }
+  .lane .glide, .lane .hold { fill: none; stroke: var(--faint); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .lane .glide.on, .lane .hold.on { stroke: var(--accent); }
+  .lane .glide.past, .lane .hold.past { opacity: .4; }
+  .lane .shp { fill: var(--ink); }
+  .lane .shp.cur { fill: var(--accent); }
+  .lane .shp.past { opacity: .4; }
+  .lane .shp.leg { fill: var(--soft); }
+  .lane .legt { font-size: 12px; font-style: italic; fill: var(--soft); dominant-baseline: central; }
+  .lane .sdur { stroke-width: 3; opacity: .3; stroke-linecap: round; }
+  .lane .sname { font-size: 10px; font-style: italic; fill: var(--soft); text-anchor: middle; }
+  .lane .sw2 { font-size: 13px; fill: var(--ink); text-anchor: middle; }
+  .lane .stl { stroke: var(--soft); stroke-width: 1; }
+  .lane .bar { stroke: var(--soft); stroke-width: 1.2; }
+  .lane .bar.fin { stroke-width: 3; }
+  .lane .stem, .lane .flag, .lane .tie { stroke: var(--ink); stroke-width: 1.6; fill: none; }
+  .lane .acc2 { font-size: 20px; fill: var(--ink); dominant-baseline: central; text-anchor: middle; }
+  .lane .clef path { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; }
+  .lane .clef circle { fill: var(--ink); }
+  .lane .clef .eight { font-size: 9px; fill: var(--ink); }
+  .lane .ksig { font-size: 20px; fill: var(--ink); dominant-baseline: central; }
+  .lane .tsig { font-size: 25px; font-weight: 700; fill: var(--ink); dominant-baseline: central; text-anchor: middle; }
+  .lane .partlab { font-size: 13px; font-style: italic; fill: var(--soft); }
+  .lane .sw3 { font-size: 16px; fill: var(--ink); }
   .lane .wd.on { fill: var(--accent); font-weight: 600; }
   .lane .wd.past { opacity: .45; }
   .ladder .vdot { fill: var(--accent); } .ladder .vdot.ok { fill: var(--green); } .ladder .vdot.off { opacity: 0; }
@@ -188,7 +223,7 @@
     <button class="instpill tuneonly" id="tuneBtn" onclick="openTunePicker()" aria-label="choose a carol"></button>
     <div class="psub" id="psub"></div>
     <div class="fill notune"><svg class="ladder" id="ladder" viewBox="0 0 300 220"></svg></div>
-    <div class="fill tuneonly"><svg class="ladder lane" id="lane" viewBox="0 0 300 352"></svg></div>
+    <div class="fill tuneonly lanebox"><svg class="ladder lane" id="lane" viewBox="0 0 300 352"></svg><button class="viewbtn" id="viewBtn" onclick="cycleView()" aria-label="change how the music is shown"></button></div>
     <div class="lstrings notune" id="chips"></div>
     <div class="voices tuneonly" id="voices"></div>
     <div class="status" id="sstatus"></div>
@@ -538,6 +573,8 @@ function openSingSettings() {
     const T = TUNES.find(x => x.id === singCfg.tune) || TUNES[0], sh = keyShift(T);
     s += `<div class="grp">key · lower ← → higher</div><div class="chips">` + [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6].map(d =>
       chip(sh === d, acc(keyName((T.key + d + 12) % 12)) + (d === 0 ? " <i>as written</i>" : ""), `setKey(${d})`)).join("") + `</div>`;
+    s += `<div class="grp">show the music as</div><div class="chips">` +
+      VIEWS.map(([v, l]) => chip((singCfg.view || "lane") === v, l, `setView('${v}')`)).join("") + `</div>`;
     s += `<div class="grp">tempo</div><div class="chips">` +
       TEMPOS.map(([v, l]) => chip(singCfg.tempo === v, l, `setSing('tempo',${v})`)).join("") + `</div>`;
     s += `<div class="pronote">Tap the voice buttons under the music to hear any part, or mute it. Headphones help: then the mic hears only you.</div>`;
@@ -560,6 +597,7 @@ function setSing(k, v) {
   const was = singCfg[k]; singCfg[k] = v; singDirty = true; save(); openSingSettings();
   if (k === "mode" && was !== v && stream) { stopListen(); startListen(); }   // drone mode turns on echo cancelling
 }
+function setView(v) { singCfg.view = v; save(); openSingSettings(); if (tune) drawLane(tune.start !== null ? tune.st : tune.pos); }
 function setKey(d) {
   singCfg.keys = singCfg.keys || {}; singCfg.keys[singCfg.tune] = d; singDirty = true; save(); openSingSettings();
 }
@@ -572,30 +610,31 @@ function flipSing(k, v) {
 // Sources: Praetorius 1609, Gruber and Holst hymn settings (Mutopia Project, public domain); Auld Lang Syne set for Parlour Song.
 // Notes are "pitch:beats" in quarter-note beats (r = rest). bpm = a gentle singing pace (quarter notes per minute;
 // Silent Night's 6/8 lilt: 56 gives an eighth note of 112). key = the tonic (0 = C … 11 = B).
+// meter = [top, bottom, pickup beats], for the notation view.
 // words: one syllable per soprano note ("_" holds the previous syllable over another note); first verses, public domain.
 const TUNES = [
-  { id: "rose", name: "Lo, How a Rose E'er Blooming", sub: "Praetorius, 1609", bpm: 72, key: 5, words: "Lo, how a Rose e'er bloom- ing From ten- der stem hath sprung! Of Jes- se's lin- eage com- ing As men of old have sung. It came, a flow- 'ret bright, A- mid the cold of win- ter, When half- spent was the night.", poet: "Theodore Baker, 1894",
+  { id: "rose", name: "Lo, How a Rose E'er Blooming", sub: "Praetorius, 1609", bpm: 72, meter: [4, 4, 0], key: 5, words: "Lo, how a Rose e'er bloom- ing From ten- der stem hath sprung! Of Jes- se's lin- eage com- ing As men of old have sung. It came, a flow- 'ret bright, A- mid the cold of win- ter, When half- spent was the night.", poet: "Theodore Baker, 1894",
     voices: {
     S: "C5:2 C5:1 C5:1 D5:1 C5:1 C5:2 A4:2 Bb4:2 A4:1 G4:2 F4:2 E4:1 F4:2 C5:2 C5:1 C5:1 D5:1 C5:1 C5:2 A4:2 Bb4:2 A4:1 G4:2 F4:2 E4:1 F4:2 r:1 A4:1 G4:1 E4:1 F4:1 D4:1 C4:2 r:1 C5:1 C5:1 C5:1 D5:1 C5:1 C5:2 A4:2 Bb4:2 A4:1 G4:2 F4:2 E4:1 F4:4",
     A: "A4:2 A4:1 F4:1 F4:1 F4:1 E4:2 D4:2 D4:2 C4:1 C4:1 D4:1.5 A3:0.5 C4:1 C4:1 C4:2 A4:2 A4:1 F4:1 F4:1 F4:1 E4:2 D4:2 D4:2 C4:1 C4:1 D4:1.5 A3:0.5 C4:1 C4:1 C4:2 r:1 F4:1 D4:1 C4:1 C4:1 B3:1 C4:0.5 D4:0.5 E4:1 r:1 E4:1 G4:1 F4:1 F4:1 F4:1 E4:2 D4:2 D4:2 F4:1 D4:1 E4:1 F4:1 G4:1 C4:1 C4:4",
     T: "C4:2 C4:1 A3:1 Bb3:1 A3:1 G3:2 F3:2 F3:2 A3:1 C4:1 Bb3:1 A3:2 G3:1 A3:2 C4:2 C4:1 A3:1 Bb3:1 A3:1 G3:2 F3:2 F3:2 A3:1 C4:1 Bb3:1 A3:2 G3:1 A3:2 r:1 C4:1 Bb3:1 A3:1 A3:1 G3:1 G3:2 r:1 G3:1 G3:1 A3:1 Bb3:1 A3:1 G3:2 Gb3:2 G3:2 C4:1 Bb3:1 A3:2 G3:2 A3:4",
     B: "F3:2 F3:1 F3:1 Bb3:1 F3:1 C3:2 D3:2 Bb2:2 F3:1 E3:1 D3:2 C3:2 F2:2 F3:2 F3:1 F3:1 Bb3:1 F3:1 C3:2 D3:2 Bb2:2 F3:1 E3:1 D3:2 C3:2 F2:2 r:1 F3:1 G3:1 A3:1 F3:1 G3:1 C3:2 r:1 C3:1 E3:1 F3:1 Bb2:1 F3:1 C3:2 D3:2 G2:2 A2:1 Bb2:1 C3:2 C3:2 F2:4",
   } },
-  { id: "silent", name: "Silent Night", sub: "Gruber, 1818", bpm: 56, key: 10, words: "Si- _ lent night, Ho- _ ly night, All is calm, all is bright, Round yon Vir- _ gin Mo- ther and child, Ho- ly In- fant so ten- der and mild, Sleep in heav- en- ly peace, Sleep in _ heav- en- _ ly peace.", poet: "John Freeman Young",
+  { id: "silent", name: "Silent Night", sub: "Gruber, 1818", bpm: 56, meter: [6, 8, 0], key: 10, words: "Si- _ lent night, Ho- _ ly night, All is calm, all is bright, Round yon Vir- _ gin Mo- ther and child, Ho- ly In- fant so ten- der and mild, Sleep in heav- en- ly peace, Sleep in _ heav- en- _ ly peace.", poet: "John Freeman Young",
     voices: {
     S: "F4:0.75 G4:0.25 F4:0.5 D4:1.5 F4:0.75 G4:0.25 F4:0.5 D4:1.5 C5:1 C5:0.5 A4:1.5 Bb4:1 Bb4:0.5 F4:1.5 G4:1 G4:0.5 Bb4:0.75 A4:0.25 G4:0.5 F4:0.75 G4:0.25 F4:0.5 D4:1.5 G4:1 G4:0.5 Bb4:0.75 A4:0.25 G4:0.5 F4:0.75 G4:0.25 F4:0.5 D4:1.5 C5:1 C5:0.5 Eb5:0.75 C5:0.25 A4:0.5 Bb4:1.5 D5:1.5 Bb4:0.75 F4:0.25 D4:0.5 F4:0.75 Eb4:0.25 C4:0.5 Bb3:3",
     A: "D4:0.75 Eb4:0.25 D4:0.5 Bb3:1.5 D4:0.75 Eb4:0.25 D4:0.5 Bb3:1.5 Eb4:1 Eb4:0.5 C4:1.5 D4:1 D4:0.5 D4:1.5 Eb4:1 Eb4:0.5 G4:0.75 F4:0.25 Eb4:0.5 D4:0.75 Eb4:0.25 D4:0.5 Bb3:1.5 Eb4:1 Eb4:0.5 G4:0.75 F4:0.25 Eb4:0.5 D4:0.75 Eb4:0.25 D4:0.5 Bb3:1.5 Eb4:1 Eb4:0.5 A4:0.75 Eb4:0.25 C4:0.5 D4:1.5 F4:1.5 D4:0.75 F4:0.25 Bb3:0.5 D4:0.75 C4:0.25 A3:0.5 Bb3:3",
     T: "Bb3:1 Bb3:0.5 F3:1.5 Bb3:1 Bb3:0.5 F3:1.5 A3:1 A3:0.5 F3:1.5 F3:1 F3:0.5 Bb3:1.5 Bb3:1 Bb3:0.5 G3:0.75 A3:0.25 Bb3:0.5 Bb3:0.75 Bb3:0.25 Bb3:0.5 F3:1.5 Bb3:1 Bb3:0.5 G3:0.75 A3:0.25 Bb3:0.5 Bb3:0.75 Bb3:0.25 Bb3:0.5 F3:1.5 A3:1 A3:0.5 C4:0.75 A3:0.25 F3:0.5 F3:1.5 Bb3:1.5 Bb3:1 F3:0.5 F3:0.75 F3:0.25 Eb3:0.5 D3:3",
     B: "Bb2:1 Bb2:0.5 Bb2:1.5 Bb2:1 Bb2:0.5 Bb2:1.5 F3:1 F3:0.5 F3:1.5 Bb2:1 Bb2:0.5 Bb2:1.5 Eb3:1 Eb3:0.5 Eb3:0.75 Eb3:0.25 Eb3:0.5 Bb2:0.75 Bb2:0.25 Bb2:0.5 Bb2:1.5 Eb3:1 Eb3:0.5 Eb3:0.75 Eb3:0.25 Eb3:0.5 Bb2:0.75 Bb2:0.25 Bb2:0.5 Bb2:1.5 F3:1 F3:0.5 F3:0.75 F3:0.25 F3:0.5 Bb2:2 Bb2:1 F3:1 F3:0.5 F2:0.75 F2:0.25 F2:0.5 Bb2:3",
   } },
-  { id: "bleak", name: "In the Bleak Midwinter", sub: "Holst, 1906", bpm: 60, key: 5, words: "In the bleak _ mid- win- ter, Frost- y wind made moan, Earth stood hard as i- ron, Wa- ter like a stone; Snow had fall- en, snow on snow, Snow _ on _ snow, In the bleak _ mid- win- ter, Long _ a- _ go.", poet: "Christina Rossetti, 1872",
+  { id: "bleak", name: "In the Bleak Midwinter", sub: "Holst, 1906", bpm: 60, meter: [4, 4, 1], key: 5, words: "In the bleak _ mid- win- ter, Frost- y wind made moan, Earth stood hard as i- ron, Wa- ter like a stone; Snow had fall- en, snow on snow, Snow _ on _ snow, In the bleak _ mid- win- ter, Long _ a- _ go.", poet: "Christina Rossetti, 1872",
     voices: {
     S: "A4:1 A4:1.5 Bb4:0.5 C5:1 A4:1 G4:2 F4:2 G4:1.5 A4:0.5 G4:1 D4:1 G4:3 r:1 A4:1.5 Bb4:0.5 C5:1 A4:1 G4:2 F4:2 G4:1 A4:1 G4:1.5 F4:0.5 F4:3 r:1 Bb4:1.5 A4:0.5 Bb4:1 C5:1 D5:1 D5:1 A4:2 C5:1 A4:1 G4:1 F4:1 E4:3 A4:1 A4:1.5 Bb4:0.5 C5:1 A4:1 G4:2 F4:2 G4:1 A4:1 G4:1.5 F4:0.5 F4:3",
     A: "F4:1 F4:1.5 F4:0.5 F4:1 C4:1 D4:2 D4:2 D4:1.5 D4:0.5 D4:1 C4:1 Bb3:3 r:1 C4:1.5 F4:0.5 F4:1 C4:1 D4:2 D4:2 F4:1 F4:1 E4:1.5 F4:0.5 F4:3 r:1 F4:1.5 F4:0.5 F4:1 Eb4:1 D4:1 D4:1 F4:2 F4:1 E4:1 D4:1 D4:1 C4:3 C4:1 C4:1.5 F4:0.5 F4:1 C4:1 D4:2 D4:2 F4:2 E4:1.5 F4:0.5 F4:3",
     T: "C4:1 C4:1.5 C4:0.5 C4:1 F3:1 A3:2 A3:2 G3:1.5 D3:0.5 D3:1 F3:1 F3:2 E3:1 r:1 F3:1.5 C4:0.5 C4:1 F3:1 A3:2 A3:2 D4:1 D4:1 Bb3:1.5 A3:0.5 A3:3 r:1 Bb3:1.5 C4:0.5 Bb3:1 A3:1 Bb3:1 Bb3:1 A3:2 F3:1 C4:1 Bb3:1 A3:1 G3:3 F3:1 F3:1.5 C4:0.5 C4:1 F3:1 A3:2 A3:2 D4:2 Bb3:1.5 A3:0.5 A3:3",
     B: "F3:1 F3:1.5 G3:0.5 A3:1 F3:1 D3:2 D3:2 Bb2:1.5 C3:0.5 Bb2:1 A2:1 G2:2 C3:1 r:1 F3:1.5 G3:0.5 A3:1 F3:1 D3:2 D3:2 Bb2:1 Bb2:1 C3:1.5 F3:0.5 F3:3 r:1 D3:1.5 F3:0.5 D3:1 C3:1 Bb2:1 Bb2:1 D3:2 A2:1 A2:1 Bb2:1 Bb2:1 C3:3 F3:1 F3:1.5 G3:0.5 A3:1 F3:1 D3:2 D3:2 Bb2:2 C3:1.5 F3:0.5 F3:3",
   } },
-  { id: "auld", name: "Auld Lang Syne", sub: "Scottish air · set for Parlour Song", bpm: 66, key: 5, words: "Should auld ac- quaint- ance be for- got, And nev- er brought to mind? Should auld ac- quaint- ance be for- got, And days o' auld lang syne?", poet: "Robert Burns, 1788",
+  { id: "auld", name: "Auld Lang Syne", sub: "Scottish air · set for Parlour Song", bpm: 66, meter: [4, 4, 1], key: 5, words: "Should auld ac- quaint- ance be for- got, And nev- er brought to mind? Should auld ac- quaint- ance be for- got, And days o' auld lang syne?", poet: "Robert Burns, 1788",
     voices: {
     S: "C4:1 F4:1.5 F4:.5 F4:1 A4:1 G4:1.5 F4:.5 G4:1 A4:1 F4:1.5 F4:.5 A4:1 C5:1 D5:3 D5:1 C5:1.5 A4:.5 A4:1 F4:1 G4:1.5 F4:.5 G4:1 A4:1 F4:1.5 D4:.5 D4:1 C4:1 F4:3",
     A: "Bb3:1 C4:4 E4:3 F4:1 C4:2 F4:2 F4:4 F4:3 C4:1 E4:3 F4:1 D4:2 Bb3:1 Bb3:1 A3:3",
@@ -619,7 +658,7 @@ function parseTune(spec) {
 }
 let tune = null, tuneRaf = 0, tuneVoice = null, tuneVoiceAt = 0, tuneGains = {};
 const SHARP_KEYS = [7, 2, 9, 4, 11];                 // G D A E B are written with sharps, the rest with flats
-const spell = (i, k) => SHARP_KEYS.includes(k) ? NAMES[i] : FLATS[i] || NAMES[i];
+const spell = (i, k) => SHARP_KEYS.includes(k) ? NAMES[i] : k === 6 && i === 11 ? "C♭" : FLATS[i] || NAMES[i];   // G♭ major's 4th is C♭
 const tpc = m => spell(((m % 12) + 12) % 12, tune ? tune.key : 5);
 const keyName = k => spell(k, k);
 const keyShift = T => (singCfg.keys || {})[T.id] || 0;   // semitones from the written key, −5 … +6
@@ -630,13 +669,17 @@ function loadTune(keepPos = false) {
   const pos = keepPos && tune ? tune.pos : 0;
   const T = TUNES.find(x => x.id === singCfg.tune) || TUNES[0], spb = 60 / (T.bpm * singCfg.tempo), v = {};
   const sh = keyShift(T);
-  for (const [k] of VOICE_PARTS) v[k] = parseTune(T.voices[k]).map(n => ({ ...n, m: n.m + sh, t: n.t * spb, d: n.d * spb }));
+  for (const [k] of VOICE_PARTS) v[k] = parseTune(T.voices[k]).map(n => ({ ...n, m: n.m + sh, b: n.t, db: n.d, t: n.t * spb, d: n.d * spb }));
   const words = T.words.split(" ");
   v.S.forEach((n, i) => n.w = words[i]);
+  // the other parts sing the syllable that starts with theirs (hymns move together); otherwise they hold the last one
+  for (const [k] of VOICE_PARTS) if (k !== "S") v[k].forEach(n => { const q = v.S.find(o => Math.abs(o.b - n.b) < 1e-6); n.w = q ? q.w : "_"; });
+  // ge = when each syllable ends (its last held note)
+  for (const [k] of VOICE_PARTS) { let head = null; for (const n of v[k]) { if (n.w && n.w !== "_") head = n; if (head) head.ge = n.t + n.d; } }
   const mine = myPart(), sung = mine ? v[mine] : [];
   sung.forEach(n => { n.frames = 0; n.voiced = 0; n.hits = 0; n.result = null; });
   const all = Object.values(v).flat();
-  tune = { T, v, mine, sung, key: (T.key + sh + 12) % 12, start: null, done: false, st: pos, pos, trail: [], hit: 0, total: 0,
+  tune = { T, v, mine, sung, spb, key: (T.key + sh + 12) % 12, start: null, done: false, st: pos, pos, trail: [], hit: 0, total: 0,
            end: Math.max(...all.map(n => n.t + n.d)), lo: Math.min(...all.map(n => n.m)) - 1, hi: Math.max(...all.map(n => n.m)) + 1 };
   renderTune(); drawLane(pos);
 }
@@ -751,8 +794,180 @@ function renderTune() {
   document.getElementById("score").textContent = listening && best !== undefined && best !== null && tune.mine ? `best ${best}% singing ${partName(tune.mine)}` : "";
   if (tune.start === null && !tune.done) { const s = document.getElementById("sstatus"); s.innerHTML = ""; s.className = "status"; }
 }
-// the lane: every voice as a coloured line of bars scrolling toward the playhead; yours outlined, with your voice's trail
+// ---------- ways to see the music: the part you follow is yours, or the melody when just listening ----------
+const VIEWS = [["lane", "Karaoke"], ["words", "Rising words"], ["shapes", "Shape notes"], ["staff", "Notation"], ["parts", "Four parts"]];
+const focusPart = () => tune.mine || tune.T.melody || "S";
+const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const sylOn = (n, st) => st >= n.t && st < (n.ge || n.t + n.d);
+const sylCls = (n, st) => sylOn(n, st) ? "on" : st >= (n.ge || n.t + n.d) ? "past" : "";
+const curView = () => VIEWS.some(v => v[0] === singCfg.view) ? singCfg.view : "lane";
+function cycleView() {
+  const i = VIEWS.findIndex(v => v[0] === curView());
+  singCfg.view = VIEWS[(i + 1) % VIEWS.length][0]; save();
+  if (tune) drawLane(tune.start !== null ? tune.st : tune.pos);
+}
 function drawLane(st) {
+  const view = curView();
+  document.getElementById("lane").innerHTML = view === "staff" ? drawStaff(st) : view === "parts" ? drawParts(st) : drawPitchView(st, view);
+  const vb = document.getElementById("viewBtn");
+  if (vb) vb.innerHTML = `${VIEWS.find(v => v[0] === view)[1]} <span>⇄</span>`;
+}
+// karaoke, rising words and shape notes share one picture: time runs right to left past the playhead and
+// higher notes sit higher, zoomed to the part you follow so every step up or down is easy to see
+function drawPitchView(st, view) {
+  const PPS = 46, PX = 74, f = focusPart(), notes = tune.v[f], col = VCOL[f];
+  let lo = Math.min(...notes.map(n => n.m)) - 2, hi = Math.max(...notes.map(n => n.m)) + 2;
+  if (hi - lo < 12) { const p = (12 - (hi - lo)) / 2; lo -= p; hi += p; }
+  const top = view === "shapes" ? 62 : 44, H = view === "shapes" ? 250 : 270, rh = H / (hi - lo);
+  const y = m => top + (hi - m) / (hi - lo) * H, x = t => PX + (t - st) * PPS, vis = n => x(n.t + n.d) >= -10 && x(n.t) <= 310;
+  let s = "";
+  for (let m = Math.ceil(lo); m <= hi; m++) if ((((m - tune.key) % 12) + 12) % 12 === 0)     // the home note, in each octave
+    s += `<line class="semi c" x1="0" x2="300" y1="${y(m).toFixed(1)}" y2="${y(m).toFixed(1)}"/>${view === "shapes" ? "" : `<text class="home" x="298" y="${(y(m) - 6).toFixed(1)}">home</text>`}`;
+  if (view === "lane") {
+    for (const [k] of VOICE_PARTS) if (k !== f) for (const n of tune.v[k]) if (vis(n) && n.m >= lo - 1 && n.m <= hi + 1)   // the others, faint behind
+      s += `<line x1="${x(n.t).toFixed(1)}" x2="${(x(n.t + n.d) - 2).toFixed(1)}" y1="${y(n.m).toFixed(1)}" y2="${y(n.m).toFixed(1)}" stroke="${VCOL[k]}" stroke-width="3" stroke-linecap="round" opacity="${singCfg.hear[k] ? 0.35 : 0.1}"/>`;
+    const bh = Math.max(18, Math.min(26, rh * 1.3));
+    let end = -1e9;
+    for (const n of notes) {
+      const x0 = x(n.t), w = Math.max(3, x(n.t + n.d) - x0 - 2), cur = st >= n.t && st < n.t + n.d, word = n.w && n.w !== "_";
+      let tx = 0;
+      if (word) { tx = Math.max(x0 + 6, end + 3); end = tx + n.w.length * 6.6; }
+      if (!vis(n) && !(word && tx < 300 && end > 0)) continue;
+      const fill = n.result === "hit" ? col : cur ? "rgba(123,47,58,.12)" : "var(--card)";
+      s += `<rect class="nb ${n.result || ""}" x="${x0.toFixed(1)}" y="${(y(n.m) - bh / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${bh.toFixed(1)}" rx="${(bh / 2.4).toFixed(1)}" fill="${fill}" stroke="${col}" stroke-width="${cur ? 2.2 : 1.3}" opacity="${n.result === "miss" ? 0.45 : 1}"/>`;
+      if (word) s += `<text class="wd kw ${sylCls(n, st)} ${n.result === "hit" ? "hit" : ""}" x="${tx.toFixed(1)}" y="${y(n.m).toFixed(1)}">${esc(n.w)}</text>`;
+    }
+    // the bouncing ball lands on each syllable as it reaches the line
+    const L = notes.filter(n => n.w && n.w !== "_"), tp = n => y(n.m) - bh / 2 - 8;
+    let k = L.findIndex(n => n.t > st) - 1; if (k < -1) k = L.length - 1;
+    let by;
+    if (k < 0) by = tp(L[0]);
+    else if (k >= L.length - 1) by = tp(L[L.length - 1]);
+    else { const a = L[k], b = L[k + 1], gap = b.t - a.t, fr = Math.min(1, (st - a.t) / gap);
+      by = tp(a) + (tp(b) - tp(a)) * fr - Math.min(34, 8 + 16 * gap) * 4 * fr * (1 - fr); }
+    s += `<circle class="ball" cx="${PX}" cy="${by.toFixed(1)}" r="6"/>`;
+  } else if (view === "words") {
+    let end = -1e9, prev = null;
+    for (const n of notes) {
+      const x0 = x(n.t), x1 = x(n.t + n.d), yy = y(n.m);
+      if (!n.w || n.w === "_") {                  // one syllable over several notes: its line glides to the new pitch
+        if (prev && x1 > 0 && prev.x1 < 300) s += `<path class="glide ${sylCls(prev.n, st)}" d="M${prev.x1.toFixed(1)} ${(prev.yy + 9).toFixed(1)} L${(x0 + 4).toFixed(1)} ${(yy + 9).toFixed(1)} L${Math.max(x0 + 4, x1 - 3).toFixed(1)} ${(yy + 9).toFixed(1)}"/>`;
+        if (prev) prev = { n: prev.n, x1: Math.max(x0 + 4, x1 - 3), yy };
+        continue;
+      }
+      const tx = Math.max(x0, end + 5); end = tx + n.w.length * 8.4;
+      if (tx < 300 && end > 0) {
+        s += `<text class="wd rw ${sylCls(n, st)}" x="${tx.toFixed(1)}" y="${yy.toFixed(1)}">${esc(n.w)}</text>`;
+        if (x1 - 3 > end + 4) s += `<line class="hold ${sylCls(n, st)}" x1="${(end + 2).toFixed(1)}" x2="${(x1 - 3).toFixed(1)}" y1="${(yy + 9).toFixed(1)}" y2="${(yy + 9).toFixed(1)}"/>`;
+      }
+      prev = { n, x1: Math.max(end, x1 - 3), yy };
+    }
+  } else {                                        // shape notes: the scale step's shape at its pitch, the word beneath
+    [["fa", "do fa"], ["sol", "re sol"], ["la", "mi la"], ["mi", "ti"]].forEach(([sh, lab], i) =>
+      s += shape(sh, 14 + i * 60, 18, 6, "leg") + `<text class="legt" x="${24 + i * 60}" y="18">${sh}</text>`);
+    for (const n of notes) {
+      if (!vis(n)) continue;
+      const x0 = x(n.t) + 9, x1 = x(n.t + n.d), yy = y(n.m), [sh, sharp] = degreeShape(n.m), on = st >= n.t && st < n.t + n.d;
+      if (x1 - 3 > x0) s += `<line class="sdur" x1="${x0.toFixed(1)}" x2="${(x1 - 3).toFixed(1)}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" stroke="${col}"/>`;
+      s += shape(sh, x0, yy, on ? 10 : 8, on ? "cur" : st >= n.t + n.d ? "past" : "");
+      s += `<text class="sname" x="${x0.toFixed(1)}" y="${(yy - 15).toFixed(1)}">${sh}${sharp}</text>`;
+      if (n.w && n.w !== "_") s += `<text class="wd sw2 ${sylCls(n, st)}" x="${x0.toFixed(1)}" y="${(yy + 21).toFixed(1)}">${esc(n.w)}</text>`;
+    }
+  }
+  // your voice, when the mic is on
+  let d = "", pen = false, last = null;
+  for (const p of tune.trail) {
+    if (p.m === null) { pen = false; last = null; continue; }
+    const yy = y(Math.max(lo - 0.4, Math.min(hi + 0.4, p.m)));
+    d += `${pen ? "L" : "M"}${x(p.t).toFixed(1)} ${yy.toFixed(1)}`; pen = true; last = p.t > st - 0.12 ? yy : null;
+  }
+  s += `<line class="ph" x1="${PX}" x2="${PX}" y1="34" y2="348"/><path class="trail" d="${d}"/>`;
+  if (last !== null) s += `<circle class="vdot" cx="${PX}" cy="${last.toFixed(1)}" r="6"/>`;
+  return s;
+}
+// shape notes (the four-shape singing-school system): do re mi fa sol la ti are sung fa sol la fa sol la mi
+const SHAPES = { 0: "fa", 2: "sol", 4: "la", 5: "fa", 7: "sol", 9: "la", 11: "mi" };
+function degreeShape(m) { const d = (((m - tune.key) % 12) + 12) % 12; return SHAPES[d] ? [SHAPES[d], ""] : [SHAPES[d - 1], "♯"]; }
+function shape(sh, cx, cy, r, cls) {
+  const c = `class="shp ${cls}"`;
+  if (sh === "fa") return `<path ${c} d="M${cx - r} ${cy + r * 0.8}L${cx + r} ${cy + r * 0.8}L${cx + r} ${cy - r * 0.8}Z"/>`;
+  if (sh === "sol") return `<ellipse ${c} cx="${cx}" cy="${cy}" rx="${r}" ry="${r * 0.75}"/>`;
+  if (sh === "la") return `<rect ${c} x="${cx - r}" y="${cy - r * 0.75}" width="${2 * r}" height="${1.5 * r}"/>`;
+  return `<path ${c} d="M${cx} ${cy - r}L${cx + r} ${cy}L${cx} ${cy + r}L${cx - r} ${cy}Z"/>`;
+}
+// notation: one staff for the part you follow, scrolling; clef, key and time stay put on the left
+function spelled(m) {
+  const nm = spell((((m % 12) + 12) % 12), tune.key), acc = nm.includes("♯") ? 1 : nm.includes("♭") ? -1 : 0;
+  return { L: nm[0], acc, step: "CDEFGAB".indexOf(nm[0]) + 7 * (Math.floor((m - acc) / 12) - 1) };
+}
+function keySig() {
+  const sig = {};
+  [0, 2, 4, 5, 7, 9, 11].forEach(dd => { const nm = spell((tune.key + dd) % 12, tune.key); if (nm.length > 1) sig[nm[0]] = nm.includes("♯") ? 1 : -1; });
+  return sig;
+}
+const SIG_SHARP = { F: 38, C: 35, G: 39, D: 36, A: 33, E: 37, B: 34 }, SIG_FLAT = { B: 34, E: 37, A: 33, D: 36, G: 32, C: 35, F: 31 };
+function drawStaff(st) {
+  const PPS = 54 / tune.spb, f = focusPart(), notes = tune.v[f], sp = 16, bot = 214, sig = keySig(), nsig = Object.keys(sig).length, fixW = 62 + nsig * 9, PX = fixW + 46;
+  const clef = f === "B" ? "bass" : f === "T" ? "tenor" : "treble", base = { treble: 30, tenor: 23, bass: 18 }[clef];
+  const sigShift = { treble: 0, tenor: -7, bass: -12 }[clef];
+  const ys = step => bot - (step - base) * sp / 2, x = t => PX + (t - st) * PPS;
+  const [num, den, pick] = tune.T.meter || [4, 4, 0], barB = num * 4 / den;
+  let s = `<clipPath id="stclip"><rect x="${fixW}" y="0" width="${300 - fixW}" height="352"/></clipPath>`;
+  for (let i = 0; i < 5; i++) s += `<line class="stl" x1="0" x2="300" y1="${bot - i * sp}" y2="${bot - i * sp}"/>`;
+  s += `<g clip-path="url(#stclip)">`;
+  const endB = notes[notes.length - 1].b + notes[notes.length - 1].db, bounds = [];
+  for (let b = pick || barB; b < endB - 1e-6; b += barB) bounds.push(b);
+  for (const b of [...bounds, endB]) { const bx = x(b * tune.spb) - 3; if (bx > fixW && bx < 300) s += `<line class="bar ${b === endB ? "fin" : ""}" x1="${bx.toFixed(1)}" x2="${bx.toFixed(1)}" y1="${bot - 4 * sp}" y2="${bot}"/>`; }
+  let wend = -1e9;
+  for (const n of notes) {
+    const segs = []; let b0 = n.b; const b1 = n.b + n.db;     // notes that cross a barline are split and tied
+    for (const bb of bounds) if (bb > b0 + 1e-6 && bb < b1 - 1e-6) { segs.push([b0, bb - b0]); b0 = bb; }
+    segs.push([b0, b1 - b0]);
+    const sp2 = spelled(n.m), yy = ys(sp2.step), up = sp2.step < base + 4, on = st >= n.t && st < n.t + n.d;
+    const ink = on ? "var(--accent)" : "var(--ink)";
+    let prevX = null;
+    segs.forEach(([sb, sd], si) => {
+      const hx = x(sb * tune.spb) + 9;
+      if (hx < fixW - 30 || hx > 320) { prevX = hx; return; }
+      const dotted = [0.75, 1.5, 3, 6].some(v => Math.abs(sd - v) < 1e-6), val = dotted ? sd / 1.5 : sd;
+      const hollow = val >= 2, stem = val < 4, flags = val < 0.375 ? 2 : val < 0.75 ? 1 : 0;
+      for (let l = base - 2; l >= sp2.step; l -= 2) s += `<line class="stl" x1="${hx - 12}" x2="${hx + 12}" y1="${ys(l)}" y2="${ys(l)}"/>`;
+      for (let l = base + 10; l <= sp2.step; l += 2) s += `<line class="stl" x1="${hx - 12}" x2="${hx + 12}" y1="${ys(l)}" y2="${ys(l)}"/>`;
+      if (si === 0 && sp2.acc !== (sig[sp2.L] || 0))  // an accidental, if the key signature doesn't already say so
+        s += `<text class="acc2" x="${hx - 18}" y="${yy}" style="fill:${ink}">${sp2.acc > 0 ? "♯" : sp2.acc < 0 ? "♭" : "♮"}</text>`;
+      s += `<ellipse cx="${hx.toFixed(1)}" cy="${yy}" rx="8.2" ry="6" transform="rotate(-20 ${hx.toFixed(1)} ${yy})" fill="${hollow ? "none" : ink}" stroke="${ink}" stroke-width="${hollow ? 1.9 : 1}"/>`;
+      if (stem) {
+        const sx = up ? hx + 7.4 : hx - 7.4, sy = up ? yy - 3.5 * sp : yy + 3.5 * sp;
+        s += `<line class="stem" x1="${sx.toFixed(1)}" x2="${sx.toFixed(1)}" y1="${yy}" y2="${sy}" style="stroke:${ink}"/>`;
+        for (let fl = 0; fl < flags; fl++) { const fy = sy + (up ? 1 : -1) * fl * 10;
+          s += `<path class="flag" style="stroke:${ink}" d="M${sx.toFixed(1)} ${fy} c 1 ${up ? 9 : -9}, 12 ${up ? 10 : -10}, 8 ${up ? 25 : -25}"/>`; }
+      }
+      if (dotted) s += `<circle cx="${(hx + 13).toFixed(1)}" cy="${(sp2.step - base) % 2 === 0 ? yy - sp / 2 + 1 : yy}" r="2.3" fill="${ink}"/>`;
+      if (prevX !== null) s += `<path class="tie" d="M${(prevX + 5).toFixed(1)} ${yy + (up ? 9 : -9)} Q ${((prevX + hx) / 2).toFixed(1)} ${yy + (up ? 18 : -18)} ${(hx - 5).toFixed(1)} ${yy + (up ? 9 : -9)}"/>`;
+      prevX = hx;
+    });
+    if (n.w && n.w !== "_") {                       // the words under the staff
+      const tx = Math.max(x(n.t) + 2, wend + 6); wend = tx + n.w.length * 8.4;
+      if (tx < 300 && wend > fixW) s += `<text class="wd sw3 ${sylCls(n, st)}" x="${tx.toFixed(1)}" y="${bot + 62}">${esc(n.w)}</text>`;
+    }
+  }
+  s += `</g><line class="ph" x1="${PX}" x2="${PX}" y1="${bot - 4 * sp - 40}" y2="${bot + 80}"/>`;
+  // the start of the staff stays put: clef, key signature, time signature
+  s += `<line class="bar" x1="0.6" x2="0.6" y1="${bot - 4 * sp}" y2="${bot}"/>`;
+  if (clef === "bass") s += `<g class="clef" transform="translate(8 ${bot - 3 * sp}) scale(${sp / 10})"><path d="M0 0 C -1 -9, 12 -10, 12 1 C 12 13, 3 21, -5 25"/><circle cx="0.5" cy="0" r="3"/><circle cx="16" cy="-5" r="1.5"/><circle cx="16" cy="5" r="1.5"/></g>`;
+  else s += `<g class="clef" transform="translate(17 ${bot - sp}) scale(${sp / 10})"><path d="M3 3 C 0 5, -4 1, -1 -3 C 3 -7, 10 -3, 9 3 C 8 10, -6 11, -8 3 C -10 -6, 2 -13, 5 -21 C 7 -27, 6 -36, 2 -36 C -3 -36, -3 -27, 1 -18 L 5 14 C 6 20, 0 22, -3 18"/>${clef === "tenor" ? `<text x="-3" y="31" class="eight">8</text>` : ""}</g>`;
+  if (nsig) {
+    const sharp = Object.values(sig)[0] > 0, pos = sharp ? SIG_SHARP : SIG_FLAT;
+    [...(sharp ? "FCGDAEB" : "BEADGCF")].filter(L => sig[L]).forEach((L, i) =>
+      s += `<text class="ksig" x="${40 + i * 9}" y="${ys(pos[L] + sigShift)}">${sharp ? "♯" : "♭"}</text>`);
+  }
+  const tsx = 50 + nsig * 9;
+  s += `<text class="tsig" x="${tsx}" y="${bot - 3 * sp}">${num}</text><text class="tsig" x="${tsx}" y="${bot - sp}">${den}</text>`;
+  s += `<text class="partlab" x="4" y="${bot - 4 * sp - 30}">${cap(partName(f))}${f === (tune.T.melody || "S") ? " · melody" : ""}</text>`;
+  return s;
+}
+// four parts: every voice as a coloured line of bars scrolling toward the playhead; yours outlined, with your voice's trail
+function drawParts(st) {
   const PPS = 46, PX = 74, lo = tune.lo, hi = tune.hi, rh = 296 / (hi - lo);
   const y = m => 12 + (hi - m) / (hi - lo) * 296, x = t => PX + (t - st) * PPS;
   let s = "";
@@ -795,7 +1010,7 @@ function drawLane(st) {
   }
   s += `<line class="ph" x1="${PX}" x2="${PX}" y1="4" y2="348"/><path class="trail" d="${d}"/>`;
   if (last !== null) s += `<circle class="vdot" cx="${PX}" cy="${last.toFixed(1)}" r="6"/>`;
-  document.getElementById("lane").innerHTML = s;
+  return s;
 }
 // paused: drag the lane to move through the music, tap it to hear the chord at the playhead
 (function laneTouch() {
