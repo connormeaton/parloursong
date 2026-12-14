@@ -59,13 +59,14 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     pickTune("silent"); check("picking a carol loads it", tune.T.id === "silent" && els.tuneBtn.innerHTML.includes("Silent Night") && !els.sheet.classList.contains("open"));
     // ways to see the music
     check("karaoke by default: syllables in the bars, a bouncing ball", els.lane.innerHTML.includes('class="ball"') && els.lane.innerHTML.includes("kw") && els.viewBtn.innerHTML.includes("Karaoke"));
-    cycleView(); check("⇄ moves to rising words", singCfg.view === "words" && els.lane.innerHTML.includes("wd rw") && els.viewBtn.innerHTML.includes("Rising words"));
-    cycleView(); check("then shape notes, with the legend", singCfg.view === "shapes" && (els.lane.innerHTML.match(/class="shp/g) || []).length > 6 && els.lane.innerHTML.includes(">sol<"));
+    cycleView(); check("⇄ moves to shape notes, with the legend", singCfg.view === "shapes" && (els.lane.innerHTML.match(/class="shp/g) || []).length > 6 && els.lane.innerHTML.includes(">sol<"));
     cycleView(); check("then notation: staff, clef, time signature 6/8 for Silent Night", singCfg.view === "staff" && (els.lane.innerHTML.match(/class="stl"/g) || []).length >= 5 && els.lane.innerHTML.includes('class="clef"') && els.lane.innerHTML.includes(">6<") && els.lane.innerHTML.includes(">8<"));
     check("notation in B♭: two flats in the key signature", (els.lane.innerHTML.match(/class="ksig"[^>]*>♭/g) || []).length === 2);
-    cycleView(); cycleView(); check("and round again to karaoke", singCfg.view === "lane");
+    cycleView(); cycleView(); check("then four parts, and round again to karaoke", singCfg.view === "lane");
     check("the other parts get the words too", tune.v.A[0].w === tune.v.S[0].w && tune.v.B.some(n => n.w === "night,"));
-    openSingSettings(); check("settings: show the music as …", els.plist.innerHTML.includes("show the music as") && els.plist.innerHTML.includes("Shape notes")); closePicker();
+    openSingSettings(); check("settings: show the music as …, no rising words", els.plist.innerHTML.includes("show the music as") && els.plist.innerHTML.includes("Shape notes") && !els.plist.innerHTML.includes("Rising")); 
+    check("settings: sounds from the recordings, choir ooh by default", ["Choir · ooh", "Piano", "Harmonium", "Organ"].every(n => els.plist.innerHTML.includes(n)) && snd().file === "voice_oohs"); closePicker();
+    singCfg.view = "words"; drawLane(0); check("an old saved rising-words choice shows karaoke", els.lane.innerHTML.includes('class="ball"')); singCfg.view = "lane";
     // key
     const s0 = tune.v.S[0].m;
     openSingSettings(); check("settings offer every key, B♭ marked as written", els.plist.innerHTML.includes("as written") && (els.plist.innerHTML.match(/setKey/g) || []).length === 12);

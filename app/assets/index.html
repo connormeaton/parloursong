@@ -118,6 +118,7 @@
   .lane .wd { font-size: 14px; fill: var(--soft); dominant-baseline: central; pointer-events: none; }
   .lane text { pointer-events: none; }
   .lanebox { position: relative; }
+  body.loading .playbig { opacity: .6; }
   .viewbtn { position: absolute; top: 2px; right: 0; background: var(--card); border: 1px solid var(--faint); border-radius: 999px;
              padding: 3px 11px; font: inherit; font-size: 14px; font-style: italic; color: var(--soft); box-shadow: 0 2px 6px var(--shadow); }
   .viewbtn span { color: var(--accent); font-style: normal; }
@@ -126,11 +127,6 @@
   .lane .kw { font-size: 13.5px; fill: var(--ink); }
   .lane .kw.hit { fill: var(--card); }
   .lane .ball { fill: var(--accent); }
-  .lane .rw { font-size: 17px; fill: var(--ink); }
-  .lane .rw.on { font-size: 19px; }
-  .lane .glide, .lane .hold { fill: none; stroke: var(--faint); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .lane .glide.on, .lane .hold.on { stroke: var(--accent); }
-  .lane .glide.past, .lane .hold.past { opacity: .4; }
   .lane .shp { fill: var(--ink); }
   .lane .shp.cur { fill: var(--accent); }
   .lane .shp.past { opacity: .4; }
@@ -203,6 +199,7 @@
   .row.on .chev { color: var(--accent); }
   .row:active { background: var(--deep); }
   .pronote { text-align: center; font-style: italic; color: var(--soft); font-size: 16px; margin: 12px 10px 2px; }
+  .credit { text-align: center; color: var(--faint); font-size: 12.5px; font-style: italic; margin: 10px 14px 0; line-height: 1.3; }
   .pronote b { font-family: "Cinzel Decorative", serif; font-weight: 400; color: var(--ink); font-style: normal; letter-spacing: .04em; }
 </style>
 </head>
@@ -256,7 +253,7 @@ const KEY = "parloursong_v1";
 let listening = false;   // the microphone: off unless you ask it to check your singing
 const saved = JSON.parse(localStorage.getItem(KEY) || "null") || {};
 let singCfg = Object.assign({ voice: "alto", ints: [3, 4, 5, 7, 12], dir: "up", chords: ["maj", "min"], mode: "call", drill: "tune",
-                               tune: "silent", tempo: 0.75, hear: { S: true, A: true, T: true, B: true }, mine: null, tuneBest: {} }, saved.sing || {});
+                               tune: "silent", tempo: 0.75, sound: "oohs", hear: { S: true, A: true, T: true, B: true }, mine: null, tuneBest: {} }, saved.sing || {});
 if (!["rose", "silent", "bleak", "auld"].includes(singCfg.tune)) singCfg.tune = "silent";
 singCfg.ints = singCfg.ints.filter(n => [3, 4, 5, 7, 8, 9, 12].includes(n));
 if (!singCfg.ints.length) singCfg.ints = [3, 4, 5, 7, 12];
@@ -282,11 +279,98 @@ function harmonics(f, v, sr = 48000) {
   }
   return a;
 }
-let ctx = null;
+let ctx = null, bus = null;
 function audio() {
   if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
   if (ctx.state === "suspended") ctx.resume();
+  if (!bus) { try { bus = makeBus(ctx); } catch (e) { bus = { in: ctx.destination }; } }
   return ctx;
+}
+// ---------- real recordings (as in Sarum Schola): the Fluid R3 soundfont, one sample every three semitones,
+// nudged at most a semitone to reach the notes between. Sustained sounds loop seamlessly so a note can hold as long
+// as it needs; the piano just rings and fades. A little room sound sits around them all.
+const SOUNDS = {
+  oohs:     { name: "Choir · ooh", file: "voice_oohs",           gain: 19, wet: .30 },
+  aahs:     { name: "Choir · aah", file: "choir_aahs",           gain: 26, wet: .30 },
+  piano:    { name: "Piano",       file: "acoustic_grand_piano", gain: 25, wet: .22, struck: true },
+  harmonium:{ name: "Harmonium",   file: "reed_organ",           gain: 23, wet: .26 },
+  organ:    { name: "Organ",       file: "church_organ",         gain: 22, wet: .36 },
+  recorder: { name: "Recorder",    file: "recorder",             gain: 20, wet: .28 },
+};
+const snd = () => SOUNDS[singCfg.sound] || SOUNDS.oohs;
+// everything → (dry + room) → gentle compressor → speaker
+function makeBus(c) {
+  const inp = c.createGain(), out = c.createDynamicsCompressor(), verb = c.createConvolver(), wet = c.createGain();
+  out.threshold.value = -16; out.ratio.value = 3; out.attack.value = .01; out.release.value = .25;
+  verb.buffer = roomImpulse(c, 2.6); wet.gain.value = snd().wet;
+  inp.connect(out); inp.connect(verb); verb.connect(wet); wet.connect(out); out.connect(c.destination);
+  return { in: inp, wet };
+}
+// a made-up wood-panelled room: decaying noise that grows darker as it fades
+function roomImpulse(c, secs) {
+  const n = Math.floor(c.sampleRate * secs), buf = c.createBuffer(2, n, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch); let y = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / n, a = 0.5 * Math.pow(1 - t, 0.7) + 0.02;
+      y += a * ((Math.random() * 2 - 1) - y);
+      d[i] = y * Math.pow(1 - t, 3) * (i < c.sampleRate * .012 ? i / (c.sampleRate * .012) : 1);
+    }
+  }
+  return buf;
+}
+// loaded (from samples/<file>.js) and decoded the first time a sound is used; until then the old synthesised voice fills in
+const decoded = {}, ready = {};
+function loadScript(src) {
+  return new Promise((ok, fail) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = fail; document.head.appendChild(t); });
+}
+function samplesFor(key) {
+  const s = SOUNDS[key] || SOUNDS.oohs;
+  if (decoded[s.file]) return decoded[s.file];
+  return decoded[s.file] = (async () => {
+    if (!(window.SAMPLES && SAMPLES[s.file])) await loadScript(`samples/${s.file}.js`);
+    const c = audio(), out = {};
+    await Promise.all(Object.entries(SAMPLES[s.file]).map(async ([m, b64]) => {
+      const bin = atob(b64), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      out[m] = prepare(await new Promise((ok, fail) => c.decodeAudioData(bytes.buffer, ok, fail)), s.struck);
+    }));
+    ready[s.file] = out;
+    return out;
+  })().catch(e => { delete decoded[s.file]; throw e; });
+}
+function warmSound() { try { samplesFor(singCfg.sound).catch(() => {}); } catch (e) {} }
+const OFFSET = .3, XF = .3;                        // start past the recording's uneven first moments; loop cross-fade
+// same loudness for every recording (a piano is measured on its strike), then a seamless loop for held sounds
+function prepare(buf, struck) {
+  const r = buf.sampleRate, a = Math.round((struck ? .02 : .5) * r), b = Math.round((struck ? .6 : buf.duration - .2) * r);
+  let q = 0, n = 0;
+  for (let ch = 0; ch < buf.numberOfChannels; ch++) { const d = buf.getChannelData(ch); for (let i = a; i < b; i++) { q += d[i] * d[i]; n++; } }
+  const k = .026 / Math.max(Math.sqrt(q / n), 1e-4);
+  for (let ch = 0; ch < buf.numberOfChannels; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] *= k; }
+  if (struck) return buf;
+  const s = Math.round((OFFSET + XF) * r), e = Math.round((buf.duration - .15) * r), x = Math.round(XF * r);
+  for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+    const d = buf.getChannelData(ch);
+    for (let j = 0; j < x; j++) { const w = j / x; d[e - x + j] = d[e - x + j] * Math.cos(w * Math.PI / 2) + d[s - x + j] * Math.sin(w * Math.PI / 2); }
+  }
+  buf.loopFrom = s / r; buf.loopTo = e / r;
+  return buf;
+}
+// one recorded note: the nearest sample, nudged to pitch, swelling in and fading away
+function sampleNote(set, m, t, dur, g, dest) {
+  const c = ctx, s = snd(), keys = Object.keys(set).map(Number);
+  const k = keys.reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a);
+  const src = c.createBufferSource(), out = c.createGain(), lvl = g * s.gain;
+  src.buffer = set[k]; src.playbackRate.value = Math.pow(2, (m - k) / 12);
+  if (!s.struck) { src.loop = true; src.loopStart = set[k].loopFrom; src.loopEnd = set[k].loopTo; }
+  const t0 = s.struck ? t : t - .03;               // sung notes start a touch early so they've swelled by the beat
+  out.gain.setValueAtTime(0, t0);
+  if (s.struck) out.gain.linearRampToValueAtTime(lvl, t0 + .005); else out.gain.setTargetAtTime(lvl, t0, .045);
+  src.connect(out); out.connect(dest || bus.in);
+  src.start(Math.max(c.currentTime, t0), s.struck ? 0 : OFFSET);
+  if (dur) { const rel = s.struck ? .12 : .07, end = t + dur + (s.struck ? 0 : .03); out.gain.setTargetAtTime(0, end, rel); src.stop(end + 6 * rel + .02); }
+  singSounds.push({ osc: src, out });
 }
 function session(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {} }  // iPhone audio mode
 
@@ -384,11 +468,14 @@ const HOLD = 600, TOL = 15;        // hold a note this long (ms), within this ma
 let ex = null, holdSince = 0, lastHeard = 0, trail = [], quietUntil = 0, nextTimer = null, singSounds = [], singDirty = false;
 let ladderY = null, ladderL = null;
 
-// the trainer's own notes: the warm voice, one oscillator per note
+// the trainer's own notes: a recording when it's loaded, else the warm synthesised voice
 // base: a fixed audio-clock time to count from, so a whole piece scheduled at once stays in step
 const waves = {};
 function singNote(m, at, dur, g, dest = null, base = null) {
   const c = audio(), t = (base === null ? c.currentTime : base) + at, f = midiF(m);
+  const set = ready[snd().file];
+  if (set) return sampleNote(set, m, t, dur, g, dest);
+  warmSound();
   if (!waves[m] || waves[m].c !== c) {
     const a = harmonics(f, VOICES.warm, c.sampleRate), imag = new Float32Array(a.length + 1); a.forEach((x, k) => imag[k + 1] = x);
     waves[m] = { c, w: c.createPeriodicWave(new Float32Array(a.length + 1), imag) };
@@ -397,7 +484,7 @@ function singNote(m, at, dur, g, dest = null, base = null) {
   osc.setPeriodicWave(waves[m].w);
   osc.frequency.value = f; filt.type = "lowpass"; filt.frequency.value = Math.min(4000, Math.max(900, f * 5));
   out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(g, t + 0.06);
-  osc.connect(filt); filt.connect(out); out.connect(dest || c.destination); osc.start(t);
+  osc.connect(filt); filt.connect(out); out.connect(dest || bus.in); osc.start(t);
   if (dur) { out.gain.setValueAtTime(g, t + dur); out.gain.linearRampToValueAtTime(0, t + dur + 0.2); osc.stop(t + dur + 0.25); }
   singSounds.push({ osc, out });
 }
@@ -575,9 +662,12 @@ function openSingSettings() {
       chip(sh === d, acc(keyName((T.key + d + 12) % 12)) + (d === 0 ? " <i>as written</i>" : ""), `setKey(${d})`)).join("") + `</div>`;
     s += `<div class="grp">show the music as</div><div class="chips">` +
       VIEWS.map(([v, l]) => chip((singCfg.view || "lane") === v, l, `setView('${v}')`)).join("") + `</div>`;
+    s += `<div class="grp">sound</div><div class="chips">` +
+      Object.entries(SOUNDS).map(([k, v]) => chip((singCfg.sound || "oohs") === k, v.name, `setSound('${k}')`)).join("") + `</div>`;
     s += `<div class="grp">tempo</div><div class="chips">` +
       TEMPOS.map(([v, l]) => chip(singCfg.tempo === v, l, `setSing('tempo',${v})`)).join("") + `</div>`;
-    s += `<div class="pronote">Tap the voice buttons under the music to hear any part, or mute it. Headphones help: then the mic hears only you.</div>`;
+    s += `<div class="pronote">Tap the voice buttons under the music to hear any part, or mute it. Headphones help: then the mic hears only you.</div>` +
+      `<div class="credit">Music and words public domain (Mutopia Project). Voices and instruments: Fluid R3 soundfont by Frank Wen (CC BY 3.0).</div>`;
   } else if (singCfg.drill === "int") {
     s += `<div class="grp">intervals</div><div class="chips">` +
       INTERVALS.map(([n, name]) => chip(singCfg.ints.includes(n), name, `flipSing('ints',${n})`)).join("") + `</div>`;
@@ -596,6 +686,11 @@ function openSingSettings() {
 function setSing(k, v) {
   const was = singCfg[k]; singCfg[k] = v; singDirty = true; save(); openSingSettings();
   if (k === "mode" && was !== v && stream) { stopListen(); startListen(); }   // drone mode turns on echo cancelling
+}
+async function setSound(k) {
+  singCfg.sound = k; save(); openSingSettings();
+  if (tune && tune.start !== null) stopTune();
+  try { await samplesFor(k); audio(); if (bus.wet) bus.wet.gain.value = snd().wet; stopSingSound(); singNote(60 + ((tune ? tune.key : 0) + 5) % 12, 0, 0.9, 0.3); } catch (e) {}
 }
 function setView(v) { singCfg.view = v; save(); openSingSettings(); if (tune) drawLane(tune.start !== null ? tune.st : tune.pos); }
 function setKey(d) {
@@ -688,7 +783,7 @@ function startTune() {
   const c = audio(), from = tune.pos, t0 = c.currentTime + 0.05;   // one clock reading for every note
   tuneGains = {};
   for (const [k] of VOICE_PARTS) {
-    const g = c.createGain(); g.gain.value = voiceLevel(k); g.connect(c.destination); tuneGains[k] = g;
+    const g = c.createGain(); g.gain.value = voiceLevel(k); g.connect(bus.in); tuneGains[k] = g;
   }
   tune.scoring = listening;                            // only follow and mark your part when the mic is on
   tune.sung.forEach(n => { if (n.t + n.d <= from) n.result = "skip"; });
@@ -795,12 +890,12 @@ function renderTune() {
   if (tune.start === null && !tune.done) { const s = document.getElementById("sstatus"); s.innerHTML = ""; s.className = "status"; }
 }
 // ---------- ways to see the music: the part you follow is yours, or the melody when just listening ----------
-const VIEWS = [["lane", "Karaoke"], ["words", "Rising words"], ["shapes", "Shape notes"], ["staff", "Notation"], ["parts", "Four parts"]];
+const VIEWS = [["lane", "Karaoke"], ["shapes", "Shape notes"], ["staff", "Notation"], ["parts", "Four parts"]];
 const focusPart = () => tune.mine || tune.T.melody || "S";
 const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const sylOn = (n, st) => st >= n.t && st < (n.ge || n.t + n.d);
 const sylCls = (n, st) => sylOn(n, st) ? "on" : st >= (n.ge || n.t + n.d) ? "past" : "";
-const curView = () => VIEWS.some(v => v[0] === singCfg.view) ? singCfg.view : "lane";
+const curView = () => VIEWS.some(v => v[0] === singCfg.view) ? singCfg.view : "lane";   // (a saved "words" falls back here)
 function cycleView() {
   const i = VIEWS.findIndex(v => v[0] === curView());
   singCfg.view = VIEWS[(i + 1) % VIEWS.length][0]; save();
@@ -812,7 +907,7 @@ function drawLane(st) {
   const vb = document.getElementById("viewBtn");
   if (vb) vb.innerHTML = `${VIEWS.find(v => v[0] === view)[1]} <span>⇄</span>`;
 }
-// karaoke, rising words and shape notes share one picture: time runs right to left past the playhead and
+// karaoke and shape notes share one picture: time runs right to left past the playhead and
 // higher notes sit higher, zoomed to the part you follow so every step up or down is easy to see
 function drawPitchView(st, view) {
   const PPS = 46, PX = 74, f = focusPart(), notes = tune.v[f], col = VCOL[f];
@@ -846,22 +941,6 @@ function drawPitchView(st, view) {
     else { const a = L[k], b = L[k + 1], gap = b.t - a.t, fr = Math.min(1, (st - a.t) / gap);
       by = tp(a) + (tp(b) - tp(a)) * fr - Math.min(34, 8 + 16 * gap) * 4 * fr * (1 - fr); }
     s += `<circle class="ball" cx="${PX}" cy="${by.toFixed(1)}" r="6"/>`;
-  } else if (view === "words") {
-    let end = -1e9, prev = null;
-    for (const n of notes) {
-      const x0 = x(n.t), x1 = x(n.t + n.d), yy = y(n.m);
-      if (!n.w || n.w === "_") {                  // one syllable over several notes: its line glides to the new pitch
-        if (prev && x1 > 0 && prev.x1 < 300) s += `<path class="glide ${sylCls(prev.n, st)}" d="M${prev.x1.toFixed(1)} ${(prev.yy + 9).toFixed(1)} L${(x0 + 4).toFixed(1)} ${(yy + 9).toFixed(1)} L${Math.max(x0 + 4, x1 - 3).toFixed(1)} ${(yy + 9).toFixed(1)}"/>`;
-        if (prev) prev = { n: prev.n, x1: Math.max(x0 + 4, x1 - 3), yy };
-        continue;
-      }
-      const tx = Math.max(x0, end + 5); end = tx + n.w.length * 8.4;
-      if (tx < 300 && end > 0) {
-        s += `<text class="wd rw ${sylCls(n, st)}" x="${tx.toFixed(1)}" y="${yy.toFixed(1)}">${esc(n.w)}</text>`;
-        if (x1 - 3 > end + 4) s += `<line class="hold ${sylCls(n, st)}" x1="${(end + 2).toFixed(1)}" x2="${(x1 - 3).toFixed(1)}" y1="${(yy + 9).toFixed(1)}" y2="${(yy + 9).toFixed(1)}"/>`;
-      }
-      prev = { n, x1: Math.max(end, x1 - 3), yy };
-    }
   } else {                                        // shape notes: the scale step's shape at its pitch, the word beneath
     [["fa", "do fa"], ["sol", "re sol"], ["la", "mi la"], ["mi", "ti"]].forEach(([sh, lab], i) =>
       s += shape(sh, 14 + i * 60, 18, 6, "leg") + `<text class="legt" x="${24 + i * 60}" y="18">${sh}</text>`);
@@ -1043,7 +1122,15 @@ function setTabs(d) {
   document.getElementById("tabTune").classList.toggle("on", d === "tune");
   document.getElementById("singView").classList.toggle("tunes", d === "tune");
 }
-function singAgain() {
+// the first time, wait (briefly) for the recordings so the music starts with the real sound
+let loadingSound = false;
+async function singAgain() {
+  if (loadingSound) return;
+  if (!ready[snd().file] && !(tune && tune.start !== null)) {
+    loadingSound = true; document.body.classList.add("loading"); audio();
+    try { await Promise.race([samplesFor(singCfg.sound), new Promise(ok => setTimeout(ok, 6000))]); } catch (e) {}
+    loadingSound = false; document.body.classList.remove("loading");
+  }
   if (singCfg.drill === "tune") { tune && tune.start !== null ? stopTune() : startTune(); }
   else playPrompt();
 }
@@ -1076,6 +1163,7 @@ function handleBack() {
 
 session("playback");   // iPhone: play even in silent mode
 newExercise();
+warmSound();
 document.addEventListener("touchstart", () => {}, { passive: true });   // lets iPhones show the pressed (:active) colour
 
 // Offline support when served from the website (not needed inside the Android app)
