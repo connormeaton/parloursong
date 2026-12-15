@@ -124,9 +124,12 @@
   .viewbtn span { color: var(--accent); font-style: normal; }
   .viewbtn:active { background: var(--accent); color: var(--card); }
   .lane .home { font-size: 11px; font-style: italic; fill: var(--faint); text-anchor: end; }
-  .lane .kw { font-size: 13.5px; fill: var(--ink); }
-  .lane .kw.hit { fill: var(--card); }
-  .lane .ball { fill: var(--accent); }
+  .lane .kw { font-size: 14px; fill: #fffaf0; font-weight: 600; }
+  .lane .wd.kw.on { fill: #fff; }
+  .lane .wd.kw.past { opacity: 1; }
+  .lane .kjoin { stroke-width: 2.5; stroke-linecap: round; }
+  .lane .kpart { font-size: 14px; font-style: italic; }
+  .lane .ball { fill: var(--ink); }
   .lane .shp { fill: var(--ink); }
   .lane .shp.cur { fill: var(--accent); }
   .lane .shp.past { opacity: .4; }
@@ -290,8 +293,10 @@ function audio() {
 // nudged at most a semitone to reach the notes between. Sustained sounds loop seamlessly so a note can hold as long
 // as it needs; the piano just rings and fades. A little room sound sits around them all.
 const SOUNDS = {
-  oohs:     { name: "Choir · ooh", file: "voice_oohs",           gain: 19, wet: .30 },
-  aahs:     { name: "Choir · aah", file: "choir_aahs",           gain: 26, wet: .30 },
+  // the choir recordings are nearly pure tones, which a phone speaker blurs (low notes lose their octave), so a soft
+  // harmonium sounds underneath them: every part keeps a clear pitch, and it blends like a choir with a parlour organ
+  oohs:     { name: "Choir · ooh", file: "voice_oohs",           gain: 15, wet: .30, under: .45 },
+  aahs:     { name: "Choir · aah", file: "choir_aahs",           gain: 19, wet: .30, under: .35 },
   piano:    { name: "Piano",       file: "acoustic_grand_piano", gain: 25, wet: .22, struck: true },
   harmonium:{ name: "Harmonium",   file: "reed_organ",           gain: 23, wet: .26 },
   organ:    { name: "Organ",       file: "church_organ",         gain: 22, wet: .36 },
@@ -335,11 +340,15 @@ function samplesFor(key) {
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       out[m] = prepare(await new Promise((ok, fail) => c.decodeAudioData(bytes.buffer, ok, fail)), s.struck);
     }));
+    const tune = (window.SAMPLE_TUNE || {})[s.file] || {};
+    for (const m in out) out[m].tune = tune[m] || 0;          // how far each recording is off its note, measured when packed
     ready[s.file] = out;
     return out;
   })().catch(e => { delete decoded[s.file]; throw e; });
 }
-function warmSound() { try { samplesFor(singCfg.sound).catch(() => {}); } catch (e) {} }
+const soundReady = () => ready[snd().file] && (!snd().under || ready.reed_organ);
+function loadSound(k) { const s = SOUNDS[k] || SOUNDS.oohs; return Promise.all([samplesFor(k), s.under ? samplesFor("harmonium") : null]); }
+function warmSound() { try { loadSound(singCfg.sound).catch(() => {}); } catch (e) {} }
 const OFFSET = .3, XF = .3;                        // start past the recording's uneven first moments; loop cross-fade
 // same loudness for every recording (a piano is measured on its strike), then a seamless loop for held sounds
 function prepare(buf, struck) {
@@ -357,20 +366,32 @@ function prepare(buf, struck) {
   buf.loopFrom = s / r; buf.loopTo = e / r;
   return buf;
 }
-// one recorded note: the nearest sample, nudged to pitch, swelling in and fading away
-function sampleNote(set, m, t, dur, g, dest) {
-  const c = ctx, s = snd(), keys = Object.keys(set).map(Number);
+// one recorded note: the nearest sample, tuned exactly, swelling in and fading away.
+// leg: { in, out, from } — joined to the note before / after in the same part: the notes cross-fade, and a sung
+// line slides a little from the last pitch, so a part sounds like one voice rather than separate notes
+function sampleNote(set, m, t, dur, g, dest, leg = {}, s = snd(), under = false) {
+  const c = ctx, keys = Object.keys(set).map(Number);
   const k = keys.reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a);
-  const src = c.createBufferSource(), out = c.createGain(), lvl = g * s.gain;
-  src.buffer = set[k]; src.playbackRate.value = Math.pow(2, (m - k) / 12);
+  const src = c.createBufferSource(), out = c.createGain(), lvl = g * s.gain, rate = Math.pow(2, (m - k - set[k].tune) / 12);
+  src.buffer = set[k]; src.playbackRate.value = rate;
   if (!s.struck) { src.loop = true; src.loopStart = set[k].loopFrom; src.loopEnd = set[k].loopTo; }
-  const t0 = s.struck ? t : t - .03;               // sung notes start a touch early so they've swelled by the beat
+  const t0 = s.struck ? t : t - (leg.in ? .07 : .05);
+  if (!s.struck && leg.in && leg.from != null && leg.from !== m) {
+    src.playbackRate.setValueAtTime(rate * Math.pow(2, (leg.from - m) / 12), t0);
+    src.playbackRate.setTargetAtTime(rate, t0 + .02, .03);
+  }
   out.gain.setValueAtTime(0, t0);
-  if (s.struck) out.gain.linearRampToValueAtTime(lvl, t0 + .005); else out.gain.setTargetAtTime(lvl, t0, .045);
+  if (s.struck) out.gain.linearRampToValueAtTime(lvl, t0 + .006);
+  else out.gain.setTargetAtTime(lvl, t0, leg.in ? .045 : .085);          // a fresh entry swells in more gently
   src.connect(out); out.connect(dest || bus.in);
   src.start(Math.max(c.currentTime, t0), s.struck ? 0 : OFFSET);
-  if (dur) { const rel = s.struck ? .12 : .07, end = t + dur + (s.struck ? 0 : .03); out.gain.setTargetAtTime(0, end, rel); src.stop(end + 6 * rel + .02); }
+  if (dur) {
+    const rel = s.struck ? .12 : leg.out ? .06 : .16, end = s.struck ? t + dur : t + dur - (leg.out ? .02 : .04);
+    out.gain.setTargetAtTime(0, end, rel); src.stop(end + 7 * rel + .02);
+  }
   singSounds.push({ osc: src, out });
+  if (s.under && !under && ready.reed_organ)                              // the harmonium underneath
+    sampleNote(ready.reed_organ, m, t, dur, g * s.under, dest, leg, SOUNDS.harmonium, true);
 }
 function session(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {} }  // iPhone audio mode
 
@@ -471,10 +492,9 @@ let ladderY = null, ladderL = null;
 // the trainer's own notes: a recording when it's loaded, else the warm synthesised voice
 // base: a fixed audio-clock time to count from, so a whole piece scheduled at once stays in step
 const waves = {};
-function singNote(m, at, dur, g, dest = null, base = null) {
+function singNote(m, at, dur, g, dest = null, base = null, leg = {}) {
   const c = audio(), t = (base === null ? c.currentTime : base) + at, f = midiF(m);
-  const set = ready[snd().file];
-  if (set) return sampleNote(set, m, t, dur, g, dest);
+  if (soundReady()) return sampleNote(ready[snd().file], m, t, dur, g, dest, leg);
   warmSound();
   if (!waves[m] || waves[m].c !== c) {
     const a = harmonics(f, VOICES.warm, c.sampleRate), imag = new Float32Array(a.length + 1); a.forEach((x, k) => imag[k + 1] = x);
@@ -690,7 +710,7 @@ function setSing(k, v) {
 async function setSound(k) {
   singCfg.sound = k; save(); openSingSettings();
   if (tune && tune.start !== null) stopTune();
-  try { await samplesFor(k); audio(); if (bus.wet) bus.wet.gain.value = snd().wet; stopSingSound(); singNote(60 + ((tune ? tune.key : 0) + 5) % 12, 0, 0.9, 0.3); } catch (e) {}
+  try { await loadSound(k); audio(); if (bus.wet) bus.wet.gain.value = snd().wet; stopSingSound(); singNote(60 + ((tune ? tune.key : 0) + 5) % 12, 0, 0.9, 0.3); } catch (e) {}
 }
 function setView(v) { singCfg.view = v; save(); openSingSettings(); if (tune) drawLane(tune.start !== null ? tune.st : tune.pos); }
 function setKey(d) {
@@ -790,11 +810,14 @@ function startTune() {
   try {
     const first = tune.sung.find(n => n.t + n.d > from);
     if (first) singNote(first.m, 0, 1.3, 0.26, null, t0);  // your starting note, before the music begins
-    for (const [k] of VOICE_PARTS) for (const n of tune.v[k]) {
-      if (n.t + n.d <= from) continue;
-      const s0 = Math.max(n.t, from);
-      singNote(n.m, LEAD + s0 - from, (n.t + n.d - s0) * 0.94, 0.16, tuneGains[k], t0);
-    }
+    for (const [k] of VOICE_PARTS) tune.v[k].forEach((n, i, a) => {
+      if (n.t + n.d <= from) return;
+      const s0 = Math.max(n.t, from), pv = a[i - 1], nx = a[i + 1];
+      const leg = { in: s0 > from && !!pv && Math.abs(pv.t + pv.d - n.t) < 1e-3, out: !!nx && Math.abs(n.t + n.d - nx.t) < 1e-3 };
+      if (leg.in) leg.from = pv.m;
+      // a joined note runs to the next one (the cross-fade does the rest); before a rest or breath it lets go a little early
+      singNote(n.m, LEAD + s0 - from, (n.t + n.d - s0) * (leg.out ? 1 : 0.94), 0.16, tuneGains[k], t0, leg);
+    });
   } catch (e) {}
   tune.start = t0 + LEAD - from;                       // song time = audio clock − start (same clock as the notes)
   renderTune();
@@ -919,18 +942,21 @@ function drawPitchView(st, view) {
   for (let m = Math.ceil(lo); m <= hi; m++) if ((((m - tune.key) % 12) + 12) % 12 === 0)     // the home note, in each octave
     s += `<line class="semi c" x1="0" x2="300" y1="${y(m).toFixed(1)}" y2="${y(m).toFixed(1)}"/>${view === "shapes" ? "" : `<text class="home" x="298" y="${(y(m) - 6).toFixed(1)}">home</text>`}`;
   if (view === "lane") {
-    for (const [k] of VOICE_PARTS) if (k !== f) for (const n of tune.v[k]) if (vis(n) && n.m >= lo - 1 && n.m <= hi + 1)   // the others, faint behind
-      s += `<line x1="${x(n.t).toFixed(1)}" x2="${(x(n.t + n.d) - 2).toFixed(1)}" y1="${y(n.m).toFixed(1)}" y2="${y(n.m).toFixed(1)}" stroke="${VCOL[k]}" stroke-width="3" stroke-linecap="round" opacity="${singCfg.hear[k] ? 0.35 : 0.1}"/>`;
+    // only the part you follow: solid bars in its colour, joined so the shape of the line is easy to see
     const bh = Math.max(18, Math.min(26, rh * 1.3));
+    s += `<text class="kpart" x="4" y="20" fill="${col}">● ${cap(partName(f))}${f === (tune.T.melody || "S") ? " · melody" : ""}</text>`;
+    notes.forEach((n, i) => { const nx = notes[i + 1];
+      if (nx && Math.abs(n.t + n.d - nx.t) < 1e-3 && nx.m !== n.m && (vis(n) || vis(nx)))
+        s += `<line class="kjoin" x1="${(x(nx.t) - 3).toFixed(1)}" x2="${(x(nx.t) + 3).toFixed(1)}" y1="${y(n.m).toFixed(1)}" y2="${y(nx.m).toFixed(1)}" stroke="${col}" opacity="${st >= nx.t ? .35 : .8}"/>`; });
     let end = -1e9;
     for (const n of notes) {
       const x0 = x(n.t), w = Math.max(3, x(n.t + n.d) - x0 - 2), cur = st >= n.t && st < n.t + n.d, word = n.w && n.w !== "_";
       let tx = 0;
       if (word) { tx = Math.max(x0 + 6, end + 3); end = tx + n.w.length * 6.6; }
       if (!vis(n) && !(word && tx < 300 && end > 0)) continue;
-      const fill = n.result === "hit" ? col : cur ? "rgba(123,47,58,.12)" : "var(--card)";
-      s += `<rect class="nb ${n.result || ""}" x="${x0.toFixed(1)}" y="${(y(n.m) - bh / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${bh.toFixed(1)}" rx="${(bh / 2.4).toFixed(1)}" fill="${fill}" stroke="${col}" stroke-width="${cur ? 2.2 : 1.3}" opacity="${n.result === "miss" ? 0.45 : 1}"/>`;
-      if (word) s += `<text class="wd kw ${sylCls(n, st)} ${n.result === "hit" ? "hit" : ""}" x="${tx.toFixed(1)}" y="${y(n.m).toFixed(1)}">${esc(n.w)}</text>`;
+      const past = st >= n.t + n.d, op = n.result === "miss" ? .3 : past ? .4 : cur ? 1 : .85;
+      s += `<rect class="nb ${n.result || ""}" x="${x0.toFixed(1)}" y="${(y(n.m) - bh / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${bh.toFixed(1)}" rx="${(bh / 2.4).toFixed(1)}" fill="${col}" stroke="${cur ? "var(--ink)" : col}" stroke-width="${cur ? 2.4 : 1}" opacity="${op}"/>`;
+      if (word) s += `<text class="wd kw ${sylCls(n, st)}" x="${tx.toFixed(1)}" y="${y(n.m).toFixed(1)}" ${tx > x0 + w - 4 ? `style="fill:var(--ink)"` : ""}>${esc(n.w)}</text>`;
     }
     // the bouncing ball lands on each syllable as it reaches the line
     const L = notes.filter(n => n.w && n.w !== "_"), tp = n => y(n.m) - bh / 2 - 8;
@@ -940,7 +966,7 @@ function drawPitchView(st, view) {
     else if (k >= L.length - 1) by = tp(L[L.length - 1]);
     else { const a = L[k], b = L[k + 1], gap = b.t - a.t, fr = Math.min(1, (st - a.t) / gap);
       by = tp(a) + (tp(b) - tp(a)) * fr - Math.min(34, 8 + 16 * gap) * 4 * fr * (1 - fr); }
-    s += `<circle class="ball" cx="${PX}" cy="${by.toFixed(1)}" r="6"/>`;
+    s += `<circle class="ball" cx="${PX}" cy="${by.toFixed(1)}" r="6.5"/>`;
   } else {                                        // shape notes: the scale step's shape at its pitch, the word beneath
     [["fa", "do fa"], ["sol", "re sol"], ["la", "mi la"], ["mi", "ti"]].forEach(([sh, lab], i) =>
       s += shape(sh, 14 + i * 60, 18, 6, "leg") + `<text class="legt" x="${24 + i * 60}" y="18">${sh}</text>`);
@@ -1126,9 +1152,9 @@ function setTabs(d) {
 let loadingSound = false;
 async function singAgain() {
   if (loadingSound) return;
-  if (!ready[snd().file] && !(tune && tune.start !== null)) {
+  if (!soundReady() && !(tune && tune.start !== null)) {
     loadingSound = true; document.body.classList.add("loading"); audio();
-    try { await Promise.race([samplesFor(singCfg.sound), new Promise(ok => setTimeout(ok, 6000))]); } catch (e) {}
+    try { await Promise.race([loadSound(singCfg.sound), new Promise(ok => setTimeout(ok, 6000))]); } catch (e) {}
     loadingSound = false; document.body.classList.remove("loading");
   }
   if (singCfg.drill === "tune") { tune && tune.start !== null ? stopTune() : startTune(); }

@@ -24,7 +24,7 @@ global.window = { AudioContext: function () {
     createPeriodicWave(real, imag) { return { real, imag }; },
     createBiquadFilter() { return { type: "", Q: { value: 0 }, frequency: { value: 0, setTargetAtTime(x) { this.value = x; } }, connect() {} }; },
     createBuffer(ch, n, sr) { const d = new Float32Array(n); return { length: n, sampleRate: sr, getChannelData: () => d }; },
-    createBufferSource() { const b = { buffer: null, connect() {}, start() { b.started = true; log.push(["pluck"]); lastPluck = b.buffer; }, stop() { if (!b.started) throw new Error("InvalidStateError: stop before start"); } }; return b; },
+    createBufferSource() { const b = { buffer: null, playbackRate: param(1), connect() {}, start() { b.started = true; log.push(["pluck"]); lastPluck = b.buffer; }, stop() { if (!b.started) throw new Error("InvalidStateError: stop before start"); } }; return b; },
     createGain() { return { gain: param(1), connect() {} }; },
     sampleRate: 48000,
     createMediaStreamSource() { return { connect() {}, disconnect() {} }; },
@@ -53,7 +53,7 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     check("each voice stays in its range", TUNES.every(T => ["S","A","T","B"].every(k => parseTune(T.voices[k]).every(n => n.m >= VOICE_RANGE[{S:"soprano",A:"alto",T:"tenor",B:"bass"}[k]][0] - 2 && n.m <= VOICE_RANGE[{S:"soprano",A:"alto",T:"tenor",B:"bass"}[k]][1] + 2))));
     check("the words go along the bottom, the first syllable lit at the start", /class="wd[^"]* on/.test(els.lane.innerHTML) && els.lane.innerHTML.includes(">Si-<"));
     singCfg.voice = "alto"; singCfg.mine = null; singCfg.tune = "rose"; loadTune();
-    check("carol dropdown, four voice buttons, lane with all voices", els.tuneBtn.innerHTML.includes("Lo, How a Rose") && (els.voices.innerHTML.match(/vchip/g) || []).length === 4 && els.lane.innerHTML.includes("#4f6475") && els.lane.innerHTML.includes('class="nb'));
+    check("carol dropdown, four voice buttons, karaoke shows only your part (alto)", els.tuneBtn.innerHTML.includes("Lo, How a Rose") && (els.voices.innerHTML.match(/vchip/g) || []).length === 4 && els.lane.innerHTML.includes("#6f8a68") && !els.lane.innerHTML.includes("#4f6475") && els.lane.innerHTML.includes('class="nb'));
     check("your part defaults from your voice: alto", tune.mine === "A" && els.psub.innerHTML.includes("alto") && els.voices.innerHTML.includes("mine"));
     openTunePicker(); check("carol menu lists the four, with poets, and a tick on the current one", ["Lo, How a Rose", "Silent Night", "Bleak Midwinter", "Auld Lang Syne", "Rossetti"].every(n => els.plist.innerHTML.includes(n)) && (els.plist.innerHTML.match(/✓/g) || []).length === 1);
     pickTune("silent"); check("picking a carol loads it", tune.T.id === "silent" && els.tuneBtn.innerHTML.includes("Silent Night") && !els.sheet.classList.contains("open"));
@@ -63,6 +63,8 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     cycleView(); check("then notation: staff, clef, time signature 6/8 for Silent Night", singCfg.view === "staff" && (els.lane.innerHTML.match(/class="stl"/g) || []).length >= 5 && els.lane.innerHTML.includes('class="clef"') && els.lane.innerHTML.includes(">6<") && els.lane.innerHTML.includes(">8<"));
     check("notation in B♭: two flats in the key signature", (els.lane.innerHTML.match(/class="ksig"[^>]*>♭/g) || []).length === 2);
     cycleView(); cycleView(); check("then four parts, and round again to karaoke", singCfg.view === "lane");
+    check("recorded notes are corrected by each recording's measured tuning", (() => { audio(); const set = { 57: { tune: -0.4, loopFrom: 1, loopTo: 2 } }; const before = singSounds.length; sampleNote(set, 57, 0, 1, 0.2, null, {}, SOUNDS.aahs, true); const n = singSounds.at(-1); singSounds.length = before; return Math.abs(n.osc.playbackRate.value - Math.pow(2, 0.4 / 12)) < 1e-9; })());
+    check("the choir sounds have a harmonium underneath", SOUNDS.oohs.under > 0 && SOUNDS.aahs.under > 0 && !SOUNDS.piano.under);
     check("the other parts get the words too", tune.v.A[0].w === tune.v.S[0].w && tune.v.B.some(n => n.w === "night,"));
     openSingSettings(); check("settings: show the music as …, no rising words", els.plist.innerHTML.includes("show the music as") && els.plist.innerHTML.includes("Shape notes") && !els.plist.innerHTML.includes("Rising")); 
     check("settings: sounds from the recordings, choir ooh by default", ["Choir · ooh", "Piano", "Harmonium", "Organ"].every(n => els.plist.innerHTML.includes(n)) && snd().file === "voice_oohs"); closePicker();
