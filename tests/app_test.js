@@ -89,6 +89,15 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     cycleView(); cycleView(); check("then four parts, and round again to karaoke", singCfg.view === "lane");
     check("recorded notes are corrected by each recording's measured tuning", (() => { audio(); const set = { 57: { tune: -0.4, loopFrom: 1, loopTo: 2 } }; const before = singSounds.length; sampleNote(set, 57, 0, 1, 0.2, null, {}, SOUNDS.aahs, true); const n = singSounds.at(-1); singSounds.length = before; return Math.abs(n.osc.playbackRate.value - Math.pow(2, 0.4 / 12)) < 1e-9; })());
     check("the choir sounds have a harmonium underneath", SOUNDS.oohs.under > 0 && SOUNDS.aahs.under > 0 && !SOUNDS.piano.under);
+    // chords for accompanying, read from the four parts
+    { const seq = () => tune.chords.map(c => c.name).join(" ");
+      check("Silent Night's chords as written: B♭ … F7 B♭ … E♭ B♭ … F7 B♭", tune.key === 10 && seq() === "B♭ F7 B♭ E♭ B♭ E♭ B♭ F7 B♭ F7 B♭" && tune.chords[0].b === 0);
+      check("a chord change lands on the beat (dotted crotchets in 6/8)", tune.chords.every(c => Math.abs(c.b / 1.5 - Math.round(c.b / 1.5)) < 1e-6));
+      check("the chords show along the top of the music, the current one lit", /class="ch on"[^>]*>B/.test(els.lane.innerHTML));
+      setKey(-5); closePicker(); check("in F (the key picker) the chords move with it: F … C7 F … B♭ F", seq() === "F C7 F B♭ F B♭ F C7 F C7 F");
+      setChords(false); check("chords can be hidden in settings", !els.lane.innerHTML.includes('class="ch') && els.plist.innerHTML.includes("chords for piano or guitar"));
+      setChords(true); closePicker(); setKey(0); closePicker();
+      check("chords are always named in the key (no D♯ in E♭ major)", nameChord({ 3: 1, 7: 1, 10: 1 }, 3, 3).r === 3 && spell(3, 3) === "E♭"); }
     check("the other parts get the words too", tune.v.A[0].w === tune.v.S[0].w && tune.v.B.some(n => n.w === "night,"));
     openSingSettings(); check("settings: show the music as …, no rising words", els.plist.innerHTML.includes("show the music as") && els.plist.innerHTML.includes("Shape notes") && !els.plist.innerHTML.includes("Rising")); 
     check("settings: sounds from the recordings, pipe organ by default", ["Pipe organ", "Choir · ooh", "Piano", "Harmonium", "Organ"].every(n => els.plist.innerHTML.includes(n)) && snd().file === "pipe_organ" && snd().organ); closePicker();

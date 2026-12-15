@@ -200,6 +200,9 @@
   .lane .wd { font-size: 14px; fill: var(--soft); dominant-baseline: central; pointer-events: none; }
   .lane text { pointer-events: none; }
   .lanebox { position: relative; }
+  .lane .ch { font-size: 20px; font-weight: 600; fill: var(--soft); pointer-events: none; }
+  .lane .ch.on { fill: var(--accent); font-size: 23px; }
+  .lane .ch .sl { font-size: .62em; font-weight: 500; }
   body.loading .playbig { opacity: .6; }
   .viewbtn { position: absolute; top: 2px; right: 0; background: var(--card); border: 1px solid var(--faint); border-radius: 999px;
              padding: 3px 11px; font: inherit; font-size: 14px; font-style: italic; color: var(--soft); box-shadow: 0 2px 6px var(--shadow); }
@@ -865,6 +868,8 @@ function openSingSettings() {
       chip(sh === d, acc(keyName((T.key + d + 12) % 12)) + (d === 0 ? " <i>as written</i>" : ""), `setKey(${d})`)).join("") + `</div>`;
     if (!warm) s += `<div class="grp">show the music as</div><div class="chips">` +
       VIEWS.map(([v, l]) => chip((singCfg.view || "lane") === v, l, `setView('${v}')`)).join("") + `</div>`;
+    if (!warm) s += `<div class="grp">chords for piano or guitar</div><div class="chips">` +
+      chip(singCfg.showChords !== false, "show", `setChords(true)`) + chip(singCfg.showChords === false, "hide", `setChords(false)`) + `</div>`;
     if (!warm) s += `<div class="grp">sound</div><div class="chips">` +
       Object.entries(SOUNDS).map(([k, v]) => chip((singCfg.sound || "oohs") === k, v.name, `setSound('${k}')`)).join("") + `</div>`;
     s += `<div class="grp">tempo</div><div class="chips">` +
@@ -903,6 +908,7 @@ async function setSound(k) {
   if (tune && tune.start !== null) stopTune();
   try { await loadSound(k); audio(); if (bus.wet) bus.wet.gain.value = snd().wet; stopSingSound(); singNote(60 + ((tune ? tune.key : 0) + 5) % 12, 0, 0.9, 0.3); } catch (e) {}
 }
+function setChords(on) { singCfg.showChords = on; save(); openSingSettings(); if (tune) drawLane(tune.start !== null ? tune.st : tune.pos); }
 function setView(v) { singCfg.view = v; save(); openSingSettings(); if (tune) drawLane(tune.start !== null ? tune.st : tune.pos); }
 function setKey(d) {
   singCfg.keys = singCfg.keys || {}; singCfg.keys[singCfg.tune] = d; singDirty = true; save(); openSingSettings();
@@ -1001,6 +1007,56 @@ const keyName = k => spell(k, k);
 const keyShift = T => (singCfg.keys || {})[T.id] || 0;   // semitones from the written key, −5 … +6
 const myPart = () => singCfg.mine === "listen" ? null : (singCfg.mine || { soprano: "S", alto: "A", tenor: "T", bass: "B" }[singCfg.voice]);
 const partName = k => k ? VOICE_PARTS.find(p => p[0] === k)[1] : "just listening";
+// ---------- chords, read from the four parts, for anyone accompanying on piano or guitar ----------
+// The music is cut into beats (a dotted crotchet in 6/8); in each, every sounding note counts for how long it sounds,
+// more if it's there at the start of the beat (passing notes come after) and more in the bass. The chord that best
+// covers those notes wins, preferring the bass as its root and the plain chords of the key.
+const CHORD_KINDS = [["", [0, 4, 7], 0], ["m", [0, 3, 7], 0], ["7", [0, 4, 7, 10], .04], ["m7", [0, 3, 7, 10], .06], ["maj7", [0, 4, 7, 11], .08],
+  ["dim", [0, 3, 6], .1], ["m7♭5", [0, 3, 6, 10], .12], ["sus4", [0, 5, 7], .1], ["aug", [0, 4, 8], .15]];
+const MAJOR = [0, 2, 4, 5, 7, 9, 11];
+function nameChord(w, bassPc, key) {
+  const total = Object.values(w).reduce((a, b) => a + b, 0);
+  if (!total) return null;
+  let best = null;
+  for (let r = 0; r < 12; r++) for (const [q, iv, cost] of CHORD_KINDS) {
+    const tones = iv.map(i => (r + i) % 12);
+    if (iv.length === 4 && !(w[tones[3]] > 0)) continue;           // a seventh chord needs its seventh
+    let sc = 0;
+    for (const pc in w) sc += tones.includes(+pc) ? w[pc] : -w[pc];
+    if (!(w[tones[1]] > 0)) sc -= .35 * total;                       // no third: weak evidence for this chord
+    if (!(w[r] > 0)) sc -= .5 * total;                               // no root at all: unlikely
+    if (bassPc === r) sc += .25 * total;
+    if (MAJOR.includes((r - key + 12) % 12)) sc += .06 * total;
+    sc -= cost * total;
+    if (!best || sc > best.sc) best = { sc, r, q, bass: bassPc };
+  }
+  return best;
+}
+function chordify(v, T, key) {
+  const [num, den, pick] = T.meter || [4, 4, 0], unit = den === 8 ? 1.5 : 1;
+  const end = Math.max(...Object.values(v).flat().map(n => n.b + n.db)), cuts = [0];
+  for (let b = pick || unit; b < end - 1e-6; b += unit) if (b > 1e-6) cuts.push(b);
+  const out = [];
+  cuts.forEach((b0, i) => {
+    const b1 = cuts[i + 1] ?? end, w = {};
+    let bassPc = null;
+    for (const [k] of VOICE_PARTS) for (const n of v[k]) {
+      const ov = Math.min(b1, n.b + n.db) - Math.max(b0, n.b);
+      if (ov <= 1e-6) continue;
+      const pc = ((n.m % 12) + 12) % 12, atStart = n.b <= b0 + 1e-6;
+      w[pc] = (w[pc] || 0) + ov * (atStart ? 1.4 : .6) * (k === "B" ? 1.5 : 1);
+      if (k === "B" && atStart) bassPc = pc;
+    }
+    if (bassPc === null) { const bn = v.B.find(n => n.b <= b0 + 1e-6 && n.b + n.db > b0) || v.B.find(n => n.b >= b0 && n.b < b1); if (bn) bassPc = ((bn.m % 12) + 12) % 12; }
+    const c = nameChord(w, bassPc, key);
+    if (!c) return;
+    const name = spell(c.r, key) + c.q, slash = c.bass !== null && c.bass !== c.r ? spell(c.bass, key) : "";
+    const prev = out[out.length - 1];
+    if (prev && (prev.name === name && prev.slash === slash || prev.r === c.r && prev.minor === c.q.startsWith("m"))) prev.eb = b1;   // same chord, or the same with a 7th added
+    else out.push({ b: b0, eb: b1, name, slash, r: c.r, minor: c.q.startsWith("m") });
+  });
+  return out;
+}
 function loadTune(keepPos = false) {
   cancelAnimationFrame(tuneRaf); stopSingSound();
   const pos = keepPos && tune ? tune.pos : 0;
@@ -1027,7 +1083,8 @@ function loadTune(keepPos = false) {
   const mlo = sung.length ? Math.min(...sung.map(n => n.m)) : 48, mhi = sung.length ? Math.max(...sung.map(n => n.m)) : 72;
   sung.forEach(n => { n.frames = 0; n.voiced = 0; n.hits = 0; n.result = null; });
   const all = Object.values(v).flat();
-  tune = { T, v, mine, sung, spb, mlo, mhi, sm: null, key: (T.key + sh + 12) % 12, start: null, done: false, st: pos, pos, trail: [], hit: 0, total: 0,
+  const ckey = (T.key + sh + 12) % 12, chords = T.warm ? [] : chordify(v, T, ckey).map(c => ({ ...c, t: c.b * spb, et: c.eb * spb }));
+  tune = { T, v, mine, sung, spb, mlo, mhi, chords, sm: null, key: ckey, start: null, done: false, st: pos, pos, trail: [], hit: 0, total: 0,
            end: Math.max(...all.map(n => n.t + n.d)), lo: Math.min(...all.map(n => n.m)) - 1, hi: Math.max(...all.map(n => n.m)) + 1 };
   renderTune(); drawLane(pos);
 }
@@ -1200,9 +1257,35 @@ function cycleView() {
   singCfg.view = VIEWS[(i + 1) % VIEWS.length][0]; save();
   if (tune) drawLane(tune.start !== null ? tune.st : tune.pos);
 }
+// the chords along the top of the music, on the same timeline as the view; the one sounding now is lit
+// and stays pinned at the left edge while it lasts
+function chordRow(view, st) {
+  if (singCfg.showChords === false || !tune.chords || !tune.chords.length) return "";
+  let x, left, y;
+  if (view === "staff") { const nsig = Object.keys(keySig()).length, fixW = 62 + nsig * 9; x = t => fixW + 46 + (t - st) * 54 / tune.spb; left = fixW + 4; y = 92; }
+  else { x = t => 74 + (t - st) * 46; left = 4; y = view === "parts" ? 22 : 44; }
+  let s = "";
+  tune.chords.forEach((c, i) => {
+    const on = st >= c.t && st < c.et, past = st >= c.et, nx = tune.chords[i + 1];
+    let cx = x(c.t);
+    if (on) cx = Math.max(cx, left);
+    if (on && nx) cx = Math.min(cx, x(nx.t) - 6 - chordW(c));
+    if (cx > 300 || (past && !on)) return;
+    if (!on && cx < left) return;
+    // fit it before the next chord: drop the bass note first, then shrink a little
+    const room = nx ? x(nx.t) - cx - 5 : 999, full = chordW(c), bare = chordW({ name: c.name });
+    const slash = c.slash && full <= room, w = slash ? full : bare, k = w > room ? Math.max(.6, room / w) : 1;
+    s += `<text class="ch ${on ? "on" : ""}" x="${cx.toFixed(1)}" y="${y}"${k < 1 ? ` style="font-size:${(on ? 23 : 20) * k}px"` : ""}>${accSvg(c.name)}${slash ? `<tspan class="sl">/${accSvg(c.slash)}</tspan>` : ""}</text>`;
+  });
+  return s;
+}
+// how wide a chord name is at 20px (bold 600), measured in the real font; ♯/♭ are drawn smaller
+const chordW = (() => { let g = null; try { g = document.createElement("canvas").getContext("2d"); } catch (e) {}
+  const w = (t, px) => { if (!g) return t.length * px * .62; g.font = `600 ${px}px "EB Garamond", Georgia, serif`; return g.measureText(t.replace(/[♯♭]/g, "b")).width; };
+  return c => w(c.name, 20) + (c.slash ? w("/" + c.slash, 12.4) : 0) + 2; })();
 function drawLane(st) {
   const view = curView();
-  document.getElementById("lane").innerHTML = view === "staff" ? drawStaff(st) : view === "parts" ? drawParts(st) : drawPitchView(st, view);
+  document.getElementById("lane").innerHTML = (view === "staff" ? drawStaff(st) : view === "parts" ? drawParts(st) : drawPitchView(st, view)) + chordRow(view, st);
   const vb = document.getElementById("viewBtn");
   if (vb) { vb.innerHTML = `${VIEWS.find(v => v[0] === view)[1]} <span>⇄</span>`; vb.style.display = tune && tune.T.warm ? "none" : ""; }
 }
@@ -1390,8 +1473,9 @@ function drawStaff(st) {
 }
 // four parts: every voice as a coloured line of bars scrolling toward the playhead; yours outlined, with your voice's trail
 function drawParts(st) {
-  const PPS = 46, PX = 74, lo = tune.lo, hi = tune.hi, rh = 296 / (hi - lo);
-  const y = m => 12 + (hi - m) / (hi - lo) * 296, x = t => PX + (t - st) * PPS;
+  const top = singCfg.showChords !== false && tune.chords && tune.chords.length ? 40 : 12, H = 308 - top;   // room for the chords above
+  const PPS = 46, PX = 74, lo = tune.lo, hi = tune.hi, rh = H / (hi - lo);
+  const y = m => top + (hi - m) / (hi - lo) * H, x = t => PX + (t - st) * PPS;
   let s = "";
   for (let m = lo; m <= hi; m++) if (m % 12 === 0 || m % 12 === 5) s += `<line class="semi ${m % 12 === 0 ? "c" : ""}" x1="0" x2="300" y1="${y(m).toFixed(1)}" y2="${y(m).toFixed(1)}"/>`;
   for (const [k] of VOICE_PARTS) {
