@@ -13,6 +13,8 @@ The music and words are public domain:
 
 Sounds (choir ooh/aah, piano, harmonium, organ, recorder) are recordings from the Fluid R3 GM soundfont by Frank Wen (CC BY 3.0), via [gleitz/midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts); `tools/build_samples.py` packs them into `app/assets/samples/`.
 
+The pipe organ (the default sound) is the Gedackt 8' of the Bureå Funeral Chapel organ, from Lars Palo's GrandOrgue sample set (CC BY-SA 2.5, https://creativecommons.org/licenses/by-sa/2.5/se/). `samples/pipe_organ.js` is copied from the Sarum Schola app, where `tools/build_organ.py` builds it.
+
 Web: https://eatonconnor.com/parloursong/ · Android: [ParlourSong.apk](ParlourSong.apk)
 
 Build: `./app/build.sh` · Test: `node tests/app_test.js` · Publish to the site: `./publish_web.sh`

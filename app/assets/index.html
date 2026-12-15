@@ -273,7 +273,7 @@ const KEY = "parloursong_v1";
 let listening = false;   // the microphone: off unless you ask it to check your singing
 const saved = JSON.parse(localStorage.getItem(KEY) || "null") || {};
 let singCfg = Object.assign({ voice: "alto", ints: [3, 4, 5, 7, 12], dir: "up", chords: ["maj", "min"], mode: "call", drill: "tune",
-                               tune: "silent", tempo: 0.75, sound: "oohs", hear: { S: true, A: true, T: true, B: true }, mine: null, tuneBest: {} }, saved.sing || {});
+                               tune: "silent", tempo: 0.75, sound: "pipe", hear: { S: true, A: true, T: true, B: true }, mine: null, tuneBest: {} }, saved.sing || {});
 if (!["rose", "silent", "bleak", "auld"].includes(singCfg.tune)) singCfg.tune = "silent";
 singCfg.ints = singCfg.ints.filter(n => [3, 4, 5, 7, 8, 9, 12].includes(n));
 if (!singCfg.ints.length) singCfg.ints = [3, 4, 5, 7, 12];
@@ -312,6 +312,8 @@ function audio() {
 const SOUNDS = {
   // the choir recordings are nearly pure tones, which a phone speaker blurs (low notes lose their octave), so a soft
   // harmonium sounds underneath them: every part keeps a clear pitch, and it blends like a choir with a parlour organ
+  // a real pipe organ (Gedackt 8', from Sarum Schola): it speaks at one steady level and steps cleanly between notes — no slide
+  pipe:     { name: "Pipe organ",  file: "pipe_organ",           gain: 26, wet: .36, organ: true },
   oohs:     { name: "Choir · ooh", file: "voice_oohs",           gain: 15, wet: .30, under: .45 },
   aahs:     { name: "Choir · aah", file: "choir_aahs",           gain: 19, wet: .30, under: .35 },
   piano:    { name: "Piano",       file: "acoustic_grand_piano", gain: 25, wet: .22, struck: true },
@@ -320,6 +322,7 @@ const SOUNDS = {
   recorder: { name: "Recorder",    file: "recorder",             gain: 20, wet: .28 },
 };
 const snd = () => SOUNDS[singCfg.sound] || SOUNDS.oohs;
+if (!singCfg.pipeDefault) { if (singCfg.sound === "oohs") singCfg.sound = "pipe"; singCfg.pipeDefault = true; }   // the pipe organ is now the default
 // everything → (dry + room) → gentle compressor → speaker
 function makeBus(c) {
   const inp = c.createGain(), out = c.createDynamicsCompressor(), verb = c.createConvolver(), wet = c.createGain();
@@ -393,13 +396,13 @@ function sampleNote(set, m, t, dur, g, dest, leg = {}, s = snd(), under = false)
   src.buffer = set[k]; src.playbackRate.value = rate;
   if (!s.struck) { src.loop = true; src.loopStart = set[k].loopFrom; src.loopEnd = set[k].loopTo; }
   const t0 = s.struck ? t : t - (leg.in ? .07 : .05);
-  if (!s.struck && leg.in && leg.from != null && leg.from !== m) {
+  if (!s.struck && !s.organ && leg.in && leg.from != null && leg.from !== m) {
     src.playbackRate.setValueAtTime(rate * Math.pow(2, (leg.from - m) / 12), t0);
     src.playbackRate.setTargetAtTime(rate, t0 + .02, .03);
   }
   out.gain.setValueAtTime(0, t0);
   if (s.struck) out.gain.linearRampToValueAtTime(lvl, t0 + .006);
-  else out.gain.setTargetAtTime(lvl, t0, leg.in ? .045 : .085);          // a fresh entry swells in more gently
+  else out.gain.setTargetAtTime(lvl, t0, s.organ ? .025 : leg.in ? .045 : .085);          // a fresh entry swells in more gently
   src.connect(out); out.connect(dest || bus.in);
   src.start(Math.max(c.currentTime, t0), s.struck ? 0 : OFFSET);
   if (dur) {
@@ -717,8 +720,8 @@ function openSingSettings() {
       TEMPOS.map(([v, l]) => chip(singCfg.tempo === v, l, `setSing('tempo',${v})`)).join("") + `</div>`;
     s += `<div class="grp">the music plays through</div><div class="chips">` +
       chip(!singCfg.phones, "the phone's speaker", `setSing('phones',false)`) + chip(!!singCfg.phones, "headphones", `setSing('phones',true)`) + `</div>`;
-    s += `<div class="pronote">Tap the voice buttons under the music to hear any part, or mute it. Headphones help: then the mic hears only you, and the needle is steadier.</div>` +
-      `<div class="credit">Music and words public domain (Mutopia Project). Voices and instruments: Fluid R3 soundfont by Frank Wen (CC BY 3.0).</div>`;
+    s += `<div class="pronote">Tap a part under the music to sing it: the view, the mix and the tuning needle all switch to it. Hold a part to mute it. Headphones help: then the mic hears only you, and the needle is steadier.</div>` +
+      `<div class="credit">Music and words public domain (Mutopia Project). Pipe organ: Bureå Funeral Chapel Gedackt 8', sampled by Lars Palo (CC BY-SA 2.5). Other voices and instruments: Fluid R3 soundfont by Frank Wen (CC BY 3.0).</div>`;
   } else if (singCfg.drill === "int") {
     s += `<div class="grp">intervals</div><div class="chips">` +
       INTERVALS.map(([n, name]) => chip(singCfg.ints.includes(n), name, `flipSing('ints',${n})`)).join("") + `</div>`;
@@ -874,6 +877,30 @@ function toggleVoice(k) {
   else if (tune) playChordAt(tune.pos);                   // paused: hear the chord with this voice in or out
   renderTune(); if (tune) drawLane(tune.start !== null ? tune.st : tune.pos);
 }
+// the part buttons under the music: tap one to make it your part (the view, the louder mix, the needle and the
+// marking all follow it at once, even mid-song); hold one to mute or unmute it
+let chipTimer = 0, chipHeld = false;
+function chipDown(k) { chipHeld = false; clearTimeout(chipTimer); chipTimer = setTimeout(() => { chipHeld = true; toggleVoice(k); }, 450); }
+function chipUp() { clearTimeout(chipTimer); }
+function chipTap(k) { if (chipHeld) { chipHeld = false; return; } choosePart(k); }
+function choosePart(k) {
+  if (!tune) return;
+  if (k === tune.mine) { toggleVoice(k); return; }       // tapping your own part again mutes or unmutes your guide
+  singCfg.mine = k; singCfg.hear[k] = true; save();
+  if (tune.start === null) {                             // paused: switch, and play your note at this point
+    loadTune(true); stopSingSound();
+    const n = tune.sung.find(x => tune.pos >= x.t && tune.pos < x.t + x.d) || tune.sung.find(x => x.t >= tune.pos);
+    try { if (n) singNote(n.m, 0, 1.2, 0.26); } catch (e) {}
+    return;
+  }
+  // mid-song: switch everything over without stopping the music
+  const st = tune.st;
+  tune.mine = k; tune.sung = tune.v[k]; tune.trail = []; tune.sm = null; tune.cents = null;
+  tune.sung.forEach(n => { n.frames = 0; n.voiced = 0; n.hits = 0; n.result = n.t + n.d <= st ? "skip" : null; });
+  tune.mlo = Math.min(...tune.sung.map(n => n.m)); tune.mhi = Math.max(...tune.sung.map(n => n.m));
+  for (const [p] of VOICE_PARTS) if (tuneGains[p]) tuneGains[p].gain.setTargetAtTime(voiceLevel(p), ctx.currentTime, 0.05);
+  renderTune(); drawLane(st);
+}
 // paused: hear what the voices that are on sing at this moment
 function playChordAt(st) {
   if (!tune) return;
@@ -944,7 +971,7 @@ function renderTune() {
   document.getElementById("nextBtn").innerHTML = "⟲ top";
   document.getElementById("setBtn").innerHTML = `${tune.mine ? cap(partName(tune.mine)) : "Listen"} · ${acc(keyName(tune.key))} · ${TEMPOS.find(x => x[0] === singCfg.tempo)[1]}`;
   document.getElementById("voices").innerHTML = VOICE_PARTS.map(([k, name]) =>
-    `<button class="vchip ${singCfg.hear[k] ? "on" : ""} ${k === tune.mine ? "mine" : ""}" onclick="toggleVoice('${k}')" aria-label="${name}: ${singCfg.hear[k] ? "on" : "muted"}">
+    `<button class="vchip ${singCfg.hear[k] ? "on" : ""} ${k === tune.mine ? "mine" : ""}" onpointerdown="chipDown('${k}')" onpointerup="chipUp()" onpointerleave="chipUp()" oncontextmenu="return false" onclick="chipTap('${k}')" aria-label="${name}: ${k === tune.mine ? "your part" : "tap to sing it"}, ${singCfg.hear[k] ? "on" : "muted"} (hold to mute)">
       <span class="sw" style="background:${VCOL[k]}"></span>${name}${k === (tune.T.melody || "S") ? `<span class="mel">♪ melody</span>` : ""}</button>`).join("");
   const best = tune.mine && (singCfg.tuneBest || {})[tune.T.id + ":" + tune.mine];
   document.getElementById("score").textContent = listening && best !== undefined && best !== null && tune.mine ? `best ${best}% singing ${partName(tune.mine)}` : "";

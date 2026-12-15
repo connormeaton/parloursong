@@ -67,7 +67,7 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     check("the choir sounds have a harmonium underneath", SOUNDS.oohs.under > 0 && SOUNDS.aahs.under > 0 && !SOUNDS.piano.under);
     check("the other parts get the words too", tune.v.A[0].w === tune.v.S[0].w && tune.v.B.some(n => n.w === "night,"));
     openSingSettings(); check("settings: show the music as …, no rising words", els.plist.innerHTML.includes("show the music as") && els.plist.innerHTML.includes("Shape notes") && !els.plist.innerHTML.includes("Rising")); 
-    check("settings: sounds from the recordings, choir ooh by default", ["Choir · ooh", "Piano", "Harmonium", "Organ"].every(n => els.plist.innerHTML.includes(n)) && snd().file === "voice_oohs"); closePicker();
+    check("settings: sounds from the recordings, pipe organ by default", ["Pipe organ", "Choir · ooh", "Piano", "Harmonium", "Organ"].every(n => els.plist.innerHTML.includes(n)) && snd().file === "pipe_organ" && snd().organ); closePicker();
     singCfg.view = "words"; drawLane(0); check("an old saved rising-words choice shows karaoke", els.lane.innerHTML.includes('class="ball"')); singCfg.view = "lane";
     // key
     const s0 = tune.v.S[0].m;
@@ -95,6 +95,12 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     startTune();
     const total = ["S","A","T","B"].reduce((a, k) => a + tune.v[k].length, 0);
     check("▶ schedules your first note and all four voices", log.filter(e => e[0] === "start").length - starts === 1 + total && els.playBtn.innerHTML.includes("<span>stop</span>"));
+    tuneStep(4, null);
+    choosePart("T"); check("tapping tenor mid-song: it's your part, louder, shown in karaoke, still playing", tune.start !== null && tune.mine === "T" && singCfg.mine === "T" && tuneGains.T.gain.value > tuneGains.A.gain.value && els.lane.innerHTML.includes("#a37a4a") && !els.lane.innerHTML.includes('fill="#6f8a68"') && els.psub.innerHTML.includes("tenor"));
+    check("notes already gone by are not marked", tune.sung.filter(n => n.t + n.d <= 4).every(n => n.result === "skip"));
+    choosePart("T"); check("tapping your own part again mutes it", !singCfg.hear.T && tuneGains.T.gain.value === 0);
+    choosePart("T"); check("and again brings it back", singCfg.hear.T && tuneGains.T.gain.value > 1);
+    choosePart("A");
     toggleVoice("B"); check("muting bass while playing turns its volume to 0", tuneGains.B.gain.value === 0);
     toggleVoice("B"); check("and back on", tuneGains.B.gain.value === 1);
     check("your part (alto) plays a little louder than the others", tuneGains.A.gain.value > tuneGains.S.gain.value && tuneGains.A.gain.value <= 1.5 && tuneGains.S.gain.value === 1);
