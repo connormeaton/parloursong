@@ -73,9 +73,11 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
         singCfg.tune = T.id; singCfg.mine = k; loadTune(); drawLane(0);
         const ys = [...els.lane.innerHTML.matchAll(/class="semi c"[^>]*y1="([0-9.]+)"/g)].map(m => +m[1]);
         const bars = [...els.lane.innerHTML.matchAll(/class="nb[^"]*"[^>]*y="([0-9.]+)"[^>]*height="([0-9.]+)"/g)].map(m => +m[1] + +m[2] / 2);
-        if (ys.length < 2 || Math.max(...bars) > Math.max(...ys) + 0.1 || Math.min(...bars) < Math.min(...ys) - 0.1) { ok = false; bad += " " + T.id + ":" + k; }
+        const lab = (els.lane.innerHTML.match(/class="home"[^>]*>([^<]*)</) || [])[1];
+        const within = bars.filter(b => b >= Math.min(...ys) - 0.1 && b <= Math.max(...ys) + 0.1).length;
+        if (ys.length !== 2 || within < bars.length / 2 || lab !== keyName(tune.key) + " · root") { ok = false; bad += " " + T.id + ":" + k + "(" + ys.length + " lines, " + within + "/" + bars.length + ", " + lab + ")"; }
       }
-      check("every carol, every part: a home line at or below its lowest note and at or above its highest" + bad, ok);
+      check("every carol, every part: exactly two root lines, an octave apart, around most of the part" + bad, ok);
       [singCfg.tune, singCfg.mine] = keep; loadTune(); }
     singCfg.view = "words"; drawLane(0); check("an old saved rising-words choice shows karaoke", els.lane.innerHTML.includes('class="ball"')); singCfg.view = "lane";
     // key

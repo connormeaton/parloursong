@@ -985,14 +985,20 @@ function drawLane(st) {
 // higher notes sit higher, zoomed to the part you follow so every step up or down is easy to see
 function drawPitchView(st, view) {
   const PPS = 46, PX = 74, f = focusPart(), notes = tune.v[f], col = VCOL[f];
-  // frame the part between two home notes: the one at or below its lowest note and the one at or above its highest
+  // frame the part with two root lines an octave apart: the octave (root to root) that holds most of its singing.
+  // notes that reach past it still show, a little above or below the lines
   const deg = m => (((m - tune.key) % 12) + 12) % 12, mn = Math.min(...notes.map(n => n.m)), mx = Math.max(...notes.map(n => n.m));
-  let lo = mn - deg(mn) - 1.2, hi = mx + (12 - deg(mx)) % 12 + 1.2;
+  let R = mn - deg(mn), bestIn = -1;
+  for (let r = mn - deg(mn); r <= mx; r += 12) {
+    const inside = notes.reduce((a, n) => a + (n.m >= r && n.m <= r + 12 ? n.d : 0), 0);
+    if (inside > bestIn + 1e-9) { bestIn = inside; R = r; }
+  }
+  let lo = Math.min(R, mn) - 1.2, hi = Math.max(R + 12, mx) + 1.2;
   const top = view === "shapes" ? 62 : 44, H = view === "shapes" ? 250 : 270, rh = H / (hi - lo);
   const y = m => top + (hi - m) / (hi - lo) * H, x = t => PX + (t - st) * PPS, vis = n => x(n.t + n.d) >= -10 && x(n.t) <= 310;
   let s = "";
-  for (let m = Math.ceil(lo); m <= hi; m++) if ((((m - tune.key) % 12) + 12) % 12 === 0)     // the home note, in each octave
-    s += `<line class="semi c" x1="0" x2="300" y1="${y(m).toFixed(1)}" y2="${y(m).toFixed(1)}"/>${view === "shapes" ? "" : `<text class="home" x="298" y="${(y(m) - 6).toFixed(1)}">home</text>`}`;
+  for (const m of [R, R + 12])                                     // the root of the key, an octave apart
+    s += `<line class="semi c" x1="0" x2="300" y1="${y(m).toFixed(1)}" y2="${y(m).toFixed(1)}"/>${view === "shapes" ? "" : `<text class="home" x="298" y="${(y(m) - 6).toFixed(1)}">${keyName(tune.key)} · root</text>`}`;
   if (view === "lane") {
     // only the part you follow: solid bars in its colour, joined so the shape of the line is easy to see
     const bh = Math.max(18, Math.min(26, rh * 1.3));
