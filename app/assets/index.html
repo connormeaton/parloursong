@@ -411,11 +411,11 @@ function sampleNote(set, m, t, dur, g, dest, leg = {}, s = snd(), under = false)
 function session(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {} }  // iPhone audio mode
 
 // ---------- pitch detection (YIN): find the repeating period in a slice of microphone audio ----------
-function detectPitch(buf, sampleRate, minF = 50, maxF = 1500) {
+function detectPitch(buf, sampleRate, minF = 50, maxF = 1500, minRms = 0.008) {
   let rms = 0;
   for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
   rms = Math.sqrt(rms / buf.length);
-  if (rms < 0.008) return null;                                   // too quiet: nothing playing
+  if (rms < minRms) return null;                                   // too quiet: nothing playing
   const tauMin = Math.max(2, Math.floor(sampleRate / maxF)), tauMax = Math.min(Math.floor(sampleRate / minF), Math.floor(buf.length / 2));
   const W = buf.length - tauMax;
   const d = new Float32Array(tauMax + 1);
@@ -432,7 +432,12 @@ function detectPitch(buf, sampleRate, minF = 50, maxF = 1500) {
   for (let t = tauMin; t <= tauMax; t++) {
     if (c[t] < 0.15) { while (t + 1 <= tauMax && c[t + 1] < c[t]) t++; tau = t; break; }
   }
-  if (tau < 0) return null;                                       // no clear pitch (noise, chords)
+  if (tau < 0) {                                                  // no clean dip: a wobbly voice often still has a clear best one
+    let best = tauMin; for (let t = tauMin; t <= tauMax; t++) if (c[t] < c[best]) best = t;
+    if (c[best] > 0.35) return null;                              // no clear pitch (noise, chords)
+    tau = best;
+  }
+  if (tau < 1) return null;
   // parabolic interpolation for sub-sample accuracy
   const s0 = c[tau - 1], s1 = c[tau], s2 = tau + 1 <= tauMax ? c[tau + 1] : s1;
   const den = s0 - 2 * s1 + s2;
@@ -470,7 +475,10 @@ function stopListen() {
 function loop() {
   if (!analyser) return;
   analyser.getFloatTimeDomainData(buf);
-  const p = detectPitch(buf, ctx.sampleRate, 60);
+  // carols: only look in your part's range (an octave either side), and accept a quieter voice —
+  // the phone's echo cancelling turns everything down while the music plays
+  const rng = singCfg.drill === "tune" && tune && tune.mine ? [midiF(tune.mlo - 13), midiF(tune.mhi + 13), 0.003] : [60, 1500, 0.008];
+  const p = detectPitch(buf, ctx.sampleRate, ...rng);
   const now = performance.now();
   if (p) {
     recent.push(p.freq); if (recent.length > 5) recent.shift();
@@ -574,7 +582,8 @@ function newExercise(force = {}) {
   drawLadder(); renderSing(); playPrompt();
 }
 function skipExercise() { if (singCfg.drill === "tune") { rewindTune(); return; } if (ex && !ex.finished) singStats.streak = 0; newExercise(); }
-const wantEcho = () => singCfg.mode === "drone" || singCfg.drill === "tune";
+// with the phone's speaker playing, let it cancel its own sound from the mic; with headphones there's nothing to cancel, and the voice comes through cleaner
+const wantEcho = () => singCfg.mode === "drone" || (singCfg.drill === "tune" && !singCfg.phones);
 function setDrill(d) {
   const echo = wantEcho();
   singCfg.drill = d; save();
@@ -701,7 +710,9 @@ function openSingSettings() {
       Object.entries(SOUNDS).map(([k, v]) => chip((singCfg.sound || "oohs") === k, v.name, `setSound('${k}')`)).join("") + `</div>`;
     s += `<div class="grp">tempo</div><div class="chips">` +
       TEMPOS.map(([v, l]) => chip(singCfg.tempo === v, l, `setSing('tempo',${v})`)).join("") + `</div>`;
-    s += `<div class="pronote">Tap the voice buttons under the music to hear any part, or mute it. Headphones help: then the mic hears only you.</div>` +
+    s += `<div class="grp">the music plays through</div><div class="chips">` +
+      chip(!singCfg.phones, "the phone's speaker", `setSing('phones',false)`) + chip(!!singCfg.phones, "headphones", `setSing('phones',true)`) + `</div>`;
+    s += `<div class="pronote">Tap the voice buttons under the music to hear any part, or mute it. Headphones help: then the mic hears only you, and the needle is steadier.</div>` +
       `<div class="credit">Music and words public domain (Mutopia Project). Voices and instruments: Fluid R3 soundfont by Frank Wen (CC BY 3.0).</div>`;
   } else if (singCfg.drill === "int") {
     s += `<div class="grp">intervals</div><div class="chips">` +
@@ -720,7 +731,7 @@ function openSingSettings() {
 }
 function setSing(k, v) {
   const was = singCfg[k]; singCfg[k] = v; singDirty = true; save(); openSingSettings();
-  if (k === "mode" && was !== v && stream) { stopListen(); startListen(); }   // drone mode turns on echo cancelling
+  if ((k === "mode" || k === "phones") && was !== v && stream) { stopListen(); startListen(); }   // drone / speaker turn on echo cancelling
 }
 async function setSound(k) {
   singCfg.sound = k; save(); openSingSettings();
@@ -776,7 +787,7 @@ const TUNES = [
 const VOICE_PARTS = [["S", "soprano"], ["A", "alto"], ["T", "tenor"], ["B", "bass"]];
 const VCOL = { S: "#7b2f3a", A: "#6f8a68", T: "#a37a4a", B: "#4f6475" };
 const TEMPOS = [[0.75, "slow"], [0.9, "steady"], [1, "full speed"]];
-const LEAD = 2.5, TUNE_TOL = 50;   // a moving line is judged within ±50 cents
+const LEAD = 2.5, TUNE_TOL = 50, VOICE_HOLD = 350;   // a moving line is judged within ±50 cents; a reading is kept 350 ms so one dropped frame doesn't blank the needle
 function noteMidi(s) {
   const m = /^([A-G])([#b]?)(\d)$/.exec(s);
   return 12 * (+m[3] + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0);
@@ -807,9 +818,10 @@ function loadTune(keepPos = false) {
   // ge = when each syllable ends (its last held note)
   for (const [k] of VOICE_PARTS) { let head = null; for (const n of v[k]) { if (n.w && n.w !== "_") head = n; if (head) head.ge = n.t + n.d; } }
   const mine = myPart(), sung = mine ? v[mine] : [];
+  const mlo = sung.length ? Math.min(...sung.map(n => n.m)) : 48, mhi = sung.length ? Math.max(...sung.map(n => n.m)) : 72;
   sung.forEach(n => { n.frames = 0; n.voiced = 0; n.hits = 0; n.result = null; });
   const all = Object.values(v).flat();
-  tune = { T, v, mine, sung, spb, key: (T.key + sh + 12) % 12, start: null, done: false, st: pos, pos, trail: [], hit: 0, total: 0,
+  tune = { T, v, mine, sung, spb, mlo, mhi, sm: null, key: (T.key + sh + 12) % 12, start: null, done: false, st: pos, pos, trail: [], hit: 0, total: 0,
            end: Math.max(...all.map(n => n.t + n.d)), lo: Math.min(...all.map(n => n.m)) - 1, hi: Math.max(...all.map(n => n.m)) + 1 };
   renderTune(); drawLane(pos);
 }
@@ -838,7 +850,7 @@ function startTune() {
   renderTune();
   const frame = () => {
     if (!tune || tune.start === null) return;
-    tuneStep(ctx.currentTime - tune.start, performance.now() - tuneVoiceAt < 150 ? tuneVoice : null);
+    tuneStep(ctx.currentTime - tune.start, performance.now() - tuneVoiceAt < VOICE_HOLD ? tuneVoice : null);
     if (tune && tune.start !== null) tuneRaf = requestAnimationFrame(frame);
   };
   tuneRaf = requestAnimationFrame(frame);
@@ -880,10 +892,13 @@ function tuneStep(st, f) {
   if (tune.mine && tune.scoring && st >= tune.pos) {
     const near = cur || tune.sung.reduce((a, n) => Math.abs(n.t - st) < Math.abs(a.t - st) ? n : a);
     if (f) {
-      const m = 69 + 12 * Math.log2(f / A4), fold = m + 12 * Math.round((near.m - m) / 12);   // an octave off still counts
+      const m = 69 + 12 * Math.log2(f / A4), raw = m + 12 * Math.round((near.m - m) / 12);   // an octave off still counts
+      // smooth out the jitter, but jump straight to a new note
+      tune.sm = tune.sm === null || Math.abs(raw - tune.sm) > 0.7 ? raw : tune.sm + 0.35 * (raw - tune.sm);
+      const fold = tune.sm;
       tune.trail.push({ t: st, m: fold });
       if (cur) c = (fold - cur.m) * 100;
-    } else tune.trail.push({ t: st, m: null });
+    } else { tune.sm = null; tune.trail.push({ t: st, m: null }); }
     tune.trail = tune.trail.filter(p => st - p.t < 4);
     tune.cents = c;
     if (cur && cur.result !== "skip") { cur.frames++; if (c !== null) { cur.voiced++; if (Math.abs(c) <= TUNE_TOL) cur.hits++; } }
