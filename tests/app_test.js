@@ -131,6 +131,9 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     check("speaker by default: echo cancelling on for carols", wantEcho());
     singCfg.phones = true; check("headphones: echo cancelling off (cleaner voice)", !wantEcho()); singCfg.phones = false;
     tuneStep(3.15, null); check("not singing: the dial rests, no number", els.lane.innerHTML.includes('class="dial idle"') && els.lane.innerHTML.includes("sing…"));
+    heard = { rms: 0.002, why: "quiet" }; check("mic hears a little but too quiet: says louder, grey level", centsDial(null).includes("louder") && centsDial(null).includes('class="lv quiet"'));
+    heard = { rms: 0.05, why: "unclear" }; check("loud but no single note (speaker leak): says unclear, tan level", centsDial(null).includes("unclear") && centsDial(null).includes('class="lv unclear"'));
+    detectPitch(tone(330), SR, 100, 600, 0.003); check("a clear note: green level", heard.why === "ok" && centsDial(5).includes('class="lv ok"'));
     tuneStep(3.2, midiF(at(3.2).m - 3)); check("three notes low: says so, and the words say go up", els.lane.innerHTML.includes("↑ 3 notes") && els.sstatus.innerHTML.startsWith("too low"));
     singAgain(); check("■ stop pauses where you were", tune.start === null && tune.pos > 2.9 && els.playBtn.innerHTML.includes("<span>from here</span>"));
     skipExercise(); check("⟲ top rewinds", tune.pos === 0 && els.playBtn.innerHTML.includes("<span>sing</span>"));

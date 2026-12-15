@@ -144,6 +144,8 @@
   .dial.ok .needle { stroke: var(--green); } .dial.ok .pivot { fill: var(--green); }
   .dial.near .needle { stroke: var(--tan); } .dial.near .pivot { fill: var(--tan); }
   .dial.idle .needle, .dial.idle .pivot { opacity: .25; }
+  .dial .lvbg { fill: var(--rule); } .dial .lv { fill: var(--faint); } .dial .lv.ok { fill: var(--green); } .dial .lv.unclear { fill: var(--tan); }
+  .dial .lvmin { stroke: var(--soft); stroke-width: 1.2; }
   .dial .cnum { font-size: 17px; fill: var(--ink); text-anchor: start; font-variant-numeric: tabular-nums; }
   .lane .shp { fill: var(--ink); }
   .lane .shp.cur { fill: var(--accent); }
@@ -411,10 +413,12 @@ function sampleNote(set, m, t, dur, g, dest, leg = {}, s = snd(), under = false)
 function session(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {} }  // iPhone audio mode
 
 // ---------- pitch detection (YIN): find the repeating period in a slice of microphone audio ----------
+let heard = { rms: 0, why: "quiet" };   // what the last slice of mic audio was like, for the level meter
 function detectPitch(buf, sampleRate, minF = 50, maxF = 1500, minRms = 0.008) {
   let rms = 0;
   for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
   rms = Math.sqrt(rms / buf.length);
+  heard = { rms, why: rms < minRms ? "quiet" : "unclear" };
   if (rms < minRms) return null;                                   // too quiet: nothing playing
   const tauMin = Math.max(2, Math.floor(sampleRate / maxF)), tauMax = Math.min(Math.floor(sampleRate / minF), Math.floor(buf.length / 2));
   const W = buf.length - tauMax;
@@ -442,6 +446,7 @@ function detectPitch(buf, sampleRate, minF = 50, maxF = 1500, minRms = 0.008) {
   const s0 = c[tau - 1], s1 = c[tau], s2 = tau + 1 <= tauMax ? c[tau + 1] : s1;
   const den = s0 - 2 * s1 + s2;
   const better = den ? tau + (s0 - s2) / (2 * den) : tau;
+  heard.why = "ok";
   return { freq: sampleRate / better, clarity: 1 - s1, rms };
 }
 
@@ -1039,8 +1044,14 @@ function centsDial(c) {
   s += `<line class="needle" x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}"/><circle class="pivot" cx="${cx}" cy="${cy}" r="4.5"/>`;
   // the reading: cents when close; past ±50 the needle is pinned, so say which way and how far
   const semis = c === null ? 0 : Math.round(Math.abs(c) / 100);
-  const txt = c === null ? "sing…" : Math.abs(c) <= 50 ? `${c >= 0 ? "+" : "−"}${Math.abs(c).toFixed(0)}¢` : semis >= 1 ? `${c < 0 ? "↑" : "↓"} ${semis} note${semis > 1 ? "s" : ""}` : c < 0 ? "↑ low" : "↓ high";
+  // no reading: say why — too quiet for the mic, or sound it can't find a single note in (music leaking from the speaker, breath)
+  const why = !listening ? "" : heard.why === "quiet" ? (heard.rms < 0.0015 ? "sing…" : "louder") : heard.why === "unclear" ? "unclear" : "sing…";
+  const txt = c === null ? why : Math.abs(c) <= 50 ? `${c >= 0 ? "+" : "−"}${Math.abs(c).toFixed(0)}¢` : semis >= 1 ? `${c < 0 ? "↑" : "↓"} ${semis} note${semis > 1 ? "s" : ""}` : c < 0 ? "↑ low" : "↓ high";
   s += `<text class="cnum" x="${cx + R + 14}" y="${cy - 4}">${txt}</text>`;
+  // mic level: how loud the mic hears you (log scale); the tick is the quietest it will try to find a note in
+  const lv = r => Math.max(0, Math.min(1, (Math.log10(Math.max(r, 1e-4)) + 4) / 3.3)), bx = cx - R - 32, bh = 40, by = cy;
+  s += `<rect class="lvbg" x="${bx}" y="${by - bh}" width="7" height="${bh}" rx="2"/><rect class="lv ${heard.why}" x="${bx}" y="${(by - bh * lv(heard.rms)).toFixed(1)}" width="7" height="${(bh * lv(heard.rms)).toFixed(1)}" rx="2"/>`;
+  s += `<line class="lvmin" x1="${bx - 2}" x2="${bx + 9}" y1="${(by - bh * lv(0.003)).toFixed(1)}" y2="${(by - bh * lv(0.003)).toFixed(1)}"/>`;
   return s + `</g>`;
 }
 // shape notes (the four-shape singing-school system): do re mi fa sol la ti are sung fa sol la fa sol la mi
