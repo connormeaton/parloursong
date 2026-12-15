@@ -361,7 +361,8 @@ const KEY = "parloursong_v1";
 let listening = false;   // the microphone: off unless you ask it to check your singing
 const saved = JSON.parse(localStorage.getItem(KEY) || "null") || {};
 let singCfg = Object.assign({ voice: "alto", ints: [3, 4, 5, 7, 12], dir: "up", chords: ["maj", "min"], mode: "call", drill: "tune",
-                               tune: "silent", tempo: 0.75, sound: "pipe", theme: "auto", hear: { S: true, A: true, T: true, B: true }, mine: null, tuneBest: {} }, saved.sing || {});
+                               tune: "silent", tempo: 0.75, sound: "pipe", theme: "light", hear: { S: true, A: true, T: true, B: true }, mine: null, tuneBest: {} }, saved.sing || {});
+if (!singCfg.lightDefault) { if (singCfg.theme === "auto") singCfg.theme = "light"; singCfg.lightDefault = true; }   // light is now the default (dark stays if chosen)
 singCfg.ints = singCfg.ints.filter(n => [3, 4, 5, 7, 8, 9, 12].includes(n));
 if (!singCfg.ints.length) singCfg.ints = [3, 4, 5, 7, 12];
 let singStats = { right: 0, streak: 0, best: saved.singBest || 0 };

@@ -92,11 +92,11 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     check("the other parts get the words too", tune.v.A[0].w === tune.v.S[0].w && tune.v.B.some(n => n.w === "night,"));
     openSingSettings(); check("settings: show the music as …, no rising words", els.plist.innerHTML.includes("show the music as") && els.plist.innerHTML.includes("Shape notes") && !els.plist.innerHTML.includes("Rising")); 
     check("settings: sounds from the recordings, pipe organ by default", ["Pipe organ", "Choir · ooh", "Piano", "Harmonium", "Organ"].every(n => els.plist.innerHTML.includes(n)) && snd().file === "pipe_organ" && snd().organ); closePicker();
-    check("light or dark follows the phone by default", singCfg.theme === "auto" && document.documentElement.dataset.theme === "light");
+    check("light by default", singCfg.theme === "light" && document.documentElement.dataset.theme === "light");
     flipTheme(); check("the sun/moon button switches to dark, and remembers it", document.documentElement.dataset.theme === "dark" && singCfg.theme === "dark" && JSON.parse(localStorage.getItem(KEY)).sing.theme === "dark");
     flipTheme(); check("and back to light", document.documentElement.dataset.theme === "light");
     openSingSettings(); check("settings › appearance: match the phone, light, dark", els.plist.innerHTML.includes("match the phone") && els.plist.innerHTML.includes("setTheme('dark')"));
-    setTheme("auto"); closePicker();
+    setTheme("light"); closePicker();
     { const keep = [singCfg.tune, singCfg.mine]; let ok = true, bad = "";
       for (const T of TUNES) for (const [k] of VOICE_PARTS) {
         singCfg.tune = T.id; singCfg.mine = k; loadTune(); drawLane(0);

@@ -74,17 +74,17 @@ async function run(engine, [device, label], scheme, base, opts = {}) {
     await page.goto(base + "index.html"); await page.waitForTimeout(1200);
     // ---- the home page
     check(`${tag} opens on the songbook home page`, await ev(`document.body.classList.contains("home") && document.querySelectorAll("#bookList button").length === 4`));
-    check(`${tag} follows the device's light/dark setting`, await ev(`document.documentElement.dataset.theme`) === (opts.dark ? "dark" : "light"));
+    check(`${tag} opens in light, even on a phone set to dark`, await ev(`document.documentElement.dataset.theme`) === "light");
     await ev(`document.fonts.ready`);
     const fonts = await ev(`["Pinyon Script", "EB Garamond"].map(f => document.fonts.check('20px "' + f + '"') && [...document.fonts].some(x => x.family.replace(/"/g, "") === f && x.status === "loaded"))`);
     check(`${tag} script name and text fonts load`, fonts.every(Boolean), JSON.stringify(fonts));
     const img = await ev(`(() => { const i = [...document.querySelectorAll(".etch img")].find(x => getComputedStyle(x).display !== "none"); return i && i.complete && i.naturalWidth > 0 ? i.getAttribute("src") : null; })()`);
-    check(`${tag} the family-at-the-piano picture shows (${opts.dark ? "dark" : "light"} version)`, img === `img/hearth_${opts.dark ? "dark" : "light"}.webp`, String(img));
+    check(`${tag} the family-at-the-piano picture shows (light version: light is the default)`, img === "img/hearth_light.webp", String(img));
     let L = await ev(LAYOUT);
     check(`${tag} home: nothing overlaps or runs off the side, the songbook within reach`, !L.wide && !L.clash.length && L.firstCarolReachable, JSON.stringify(L));
     await page.screenshot({ path: path.join(opts.shots, `${engine}-${label.replace(/\W+/g, "_")}-${scheme}${opts.dark ? "-dark" : ""}-home.png`) });
     await tap(".themebtn.corner");
-    check(`${tag} the sun/moon button switches theme`, await ev(`document.documentElement.dataset.theme`) === (opts.dark ? "light" : "dark"));
+    check(`${tag} the sun/moon button switches theme`, await ev(`document.documentElement.dataset.theme`) === "dark");
     await tap(".themebtn.corner");
     // ---- about and support
     await tap(".iconbtn.corner.left"); await page.waitForTimeout(350);

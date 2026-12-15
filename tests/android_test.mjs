@@ -80,7 +80,9 @@ const focus = sh(`shell dumpsys activity activities`).split("\n").find(l => /mRe
 check("Support this app opens outside the app (the phone's browser), not inside it", !/com\.parloursong/.test(focus) && await ev(`location.href.startsWith("file:")`), focus.trim());
 sh(`shell am start -n com.parloursong/.MainActivity`); await sleep(1500); await connect();
 if (await ev(`document.getElementById("sheet").classList.contains("open")`)) { sh("shell input keyevent 4"); await sleep(600); }
-// dark mode from the phone's own setting, switched in the middle of a song: the app follows and the song carries on
+// "match the phone" (light is the default, so choose it first): switched to dark in the middle of a song, the app follows and the song carries on
+check("opens in light by default", await ev(`singCfg.theme === "light" && document.documentElement.dataset.theme === "light"`));
+await ev(`setTheme("auto"); closePicker(); 1`);
 await tap("#bookList button:nth-child(2)"); await tap("#playBtn"); await sleep(1500);
 const before = await ev(`tune.st`);
 sh("shell cmd uimode night yes"); await sleep(2500);
@@ -89,6 +91,7 @@ check("phone switched to dark mid-song → the app goes dark and the song carrie
 shot("dark");
 sh("shell cmd uimode night no"); await sleep(2000);
 check("…and back to light", await ev(`document.documentElement.dataset.theme`) === "light");
+await ev(`setTheme("light"); closePicker(); 1`);
 await tap("#playBtn");
 check("no script errors", logs.length === 0, logs.slice(0, 3).join(" | "));
 console.log(fails ? `${fails} failed, ${warns} warnings` : `all passed${warns ? ", " + warns + " warnings" : ""}`);
