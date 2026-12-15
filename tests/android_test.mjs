@@ -67,6 +67,14 @@ check("mic: listens, or says plainly why not", (mic.listening && mic.stream) || 
 if (mic.listening) await tap("#micBtn");
 sh("shell input keyevent 4"); await sleep(600);
 check("Android back → home", await ev(`document.body.classList.contains("home")`));
+await tap("#pillWarm"); await sleep(300);
+check("Warm-ups: the three sung warm-ups", await ev(`document.querySelectorAll("#bookList button").length === 3`));
+await tap("#bookList button:nth-child(2)"); await sleep(600);
+check("the arpeggio opens in karaoke, one part, no view button", await ev(`tune.T.id === "arp" && !document.querySelector("#lane .ob") && getComputedStyle(document.getElementById("viewBtn")).display === "none"`));
+await tap("#voices .vchip:nth-child(3)");
+check("tapping tenor makes it the part sung and shown", await ev(`tune.mine === "T"`));
+await tap("#voices .vchip:nth-child(2)");
+sh("shell input keyevent 4"); await sleep(600); await tap("#pillCarols");
 await tap(".iconbtn.corner.left"); await sleep(500);
 check("ⓘ opens About", await ev(`document.getElementById("plist").textContent.includes("How to use it")`));
 await ev(`document.querySelector("#plist .supportbtn").scrollIntoView()`); await sleep(300);

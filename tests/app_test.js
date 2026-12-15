@@ -46,7 +46,7 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
 (async () => {
   navigator.mediaDevices = { getUserMedia: () => new Promise(() => {}) };   // mic prompt left open: no live audio in these checks
   peek(`
-    check("warm-ups that double parts play softer, to match a carol", WARM_TUNES[0].level < 1 && WARM_TUNES[1].level < 1 && !WARM_TUNES[2].level);
+    check("warm-ups: the scale and arpeggio are one part at a time; chord tuning keeps the others softly beneath", WARM_TUNES[0].solo && WARM_TUNES[1].solo && !WARM_TUNES[2].solo);
     check("the four carols, then the three warm-ups", TUNES.map(T => T.id).join() === "rose,silent,bleak,auld,fives,arp,cadence" && WARM_TUNES.every(T => T.warm));
     check("five-note scale: ma me mi mo mu on 1 2 3 4 5 4 3 2 1, then up a half step", (() => { const S = parseTune(WARM_TUNES[0].voices.S), w = WARM_TUNES[0].words.split(" ");
       return S.slice(0, 9).map(n => n.m - S[0].m).join() === "0,2,4,5,7,5,4,2,0" && S[9].m === S[0].m + 1 && w.slice(0, 5).join(" ") === "ma me mi mo mu"; })());
@@ -282,15 +282,26 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     goHome(); check("home shows the songbook: every carol, the open one marked", document.body.classList.contains("home")
       && TUNES.every(t => els.bookList.innerHTML.includes("openCarol('" + t.id + "')") === !t.warm) && els.bookHead.textContent === "The songbook"
       && els.pillCarols.classList.contains("on") && (els.bookList.innerHTML.match(/class="now"/g) || []).length === 1);
-    showBook("warm"); check("Warm-ups lists Intervals and Chord tones", els.bookList.innerHTML.includes("openWarmup('int')") && els.bookList.innerHTML.includes("openWarmup('chord')") && els.pillWarm.classList.contains("on"));
+    showBook("warm"); check("Warm-ups lists the three sung warm-ups only (no interval or chord-tone drills)", WARM_TUNES.every(t => els.bookList.innerHTML.includes("openCarol('" + t.id + "')")) && (els.bookList.innerHTML.match(/<button/g) || []).length === 3 && !els.bookList.innerHTML.includes("openWarmup") && els.pillWarm.classList.contains("on"));
     openCarol("bleak"); check("opening a carol leaves home and loads it, title in the top bar", !document.body.classList.contains("home") && tune && tune.T.id === "bleak"
       && els.ttlName.innerHTML.includes("In the Bleak Midwinter") && els.ttlSub.innerHTML.includes("Holst"));
     startTune(); check("back from a playing carol stops it first", handleBack() && tune.start === null && !document.body.classList.contains("home"));
     check("back again goes home", handleBack() && document.body.classList.contains("home"));
     check("back at home leaves the app", handleBack() === false);
-    openWarmup("int"); check("opening a warm-up starts it", !document.body.classList.contains("home") && ex && ex.kind === "int" && els.ttlName.innerHTML === "Intervals");
-    goHome(); check("home remembers the warm-up was last", els.bookHead.textContent === "Warm-ups" && els.bookList.innerHTML.split("openWarmup").length === 3 && els.bookList.innerHTML.split("openCarol").length === 4 && els.bookList.innerHTML.indexOf("now") < els.bookList.innerHTML.indexOf("openWarmup('chord')"));
+    openCarol("fives"); check("opening a warm-up starts it", !document.body.classList.contains("home") && tune.T.id === "fives" && els.ttlName.innerHTML.startsWith("Five-note scale"));
+    goHome(); check("home remembers the warm-up was last", els.bookHead.textContent === "Warm-ups" && els.bookList.innerHTML.split("openCarol").length === 4 && els.bookList.innerHTML.indexOf('class="now"') < els.bookList.innerHTML.indexOf("openCarol('fives')"));
     openCarol("arp"); check("a sung warm-up opens like a carol, titled as a warm-up", tune.T.id === "arp" && els.ttlSub.innerHTML.startsWith("warm-up") && tune.sung.length === 35);
+    { singCfg.view = "parts"; singCfg.mine = "listen"; openCarol("arp");
+      const nbFill = () => [...new Set((els.lane.innerHTML.match(/class="nb[^>]*/g) || []).map(r => r.split('fill="')[1].split('"')[0]))].join();
+      check("warm-up: karaoke only, whatever view the carols use; no view button", curView() === "lane" && els.viewBtn.style.display === "none" && els.lane.innerHTML.includes('class="nb'));
+      check("warm-up: always a part to sing (never 'just listen'), only that part drawn", !!tune.mine && !els.lane.innerHTML.includes('class="ob') && nbFill() === VCOL[tune.mine]);
+      startTune(); warmChoose("B");
+      check("warm-up: tapping bass makes it your part, shown alone and the only one sounding", tune.mine === "B" && nbFill() === "var(--B)" && tuneGains.B.gain.value > 0 && ["S","A","T"].every(k => tuneGains[k].gain.value === 0)
+        && els.voices.innerHTML.split('vchip on').length === 2);
+      warmChoose("B"); check("…tapping it again keeps it (one part at a time, nothing muted)", tune.mine === "B" && tuneGains.B.gain.value > 0);
+      stopTune(); openSingSettings(); check("warm-up settings: no 'just listen', no view choice", !els.plist.innerHTML.includes("just listen") && !els.plist.innerHTML.includes("show the music as")); closePicker();
+      openCarol("cadence"); startTune(); check("chord tuning: your part loudest, the other three softly beneath to tune against", ["S","A","T","B"].filter(k => k !== tune.mine).every(k => tuneGains[k].gain.value > 0 && tuneGains[k].gain.value < tuneGains[tune.mine].gain.value));
+      stopTune(); singCfg.view = "lane"; singCfg.mine = "A"; openCarol("arp"); }
     openTunePicker(); check("its picker lists only the warm-ups", els.plist.innerHTML.includes("pickTune('cadence')") && !els.plist.innerHTML.includes("pickTune('silent')")); closePicker();
     openAbout(); check("about: how to use it, credits and the support link", els.plist.innerHTML.includes("How to use it") && els.plist.innerHTML.includes("Mutopia") && els.plist.innerHTML.includes('href="https://paypal.me/connormeaton"') && els.sheet.classList.contains("open")); closePicker();
     openSingSettings(); check("settings ends with the support link", els.plist.innerHTML.includes("Support this app")); closePicker();

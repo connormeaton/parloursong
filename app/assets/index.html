@@ -426,12 +426,16 @@ const SOUNDS = {
 };
 const snd = () => SOUNDS[singCfg.sound] || SOUNDS.oohs;
 if (!singCfg.pipeDefault) { if (singCfg.sound === "oohs") singCfg.sound = "pipe"; singCfg.pipeDefault = true; }   // the pipe organ is now the default
-// everything → (dry + room) → gentle compressor → speaker
+// everything → (dry + room) → gentle compressor → a little headroom → limiter → speaker.
+// Measured: a full chord reached 0 dBFS, which a phone speaker plays as a crackly spike; the limiter catches the top few dB
 function makeBus(c) {
   const inp = c.createGain(), out = c.createDynamicsCompressor(), verb = c.createConvolver(), wet = c.createGain();
+  const trim = c.createGain(), lim = c.createDynamicsCompressor();
   out.threshold.value = -16; out.ratio.value = 3; out.attack.value = .01; out.release.value = .25;
+  trim.gain.value = 0.7;
+  lim.threshold.value = -6; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .12;
   verb.buffer = roomImpulse(c, 2.6); wet.gain.value = snd().wet;
-  inp.connect(out); inp.connect(verb); verb.connect(wet); wet.connect(out); out.connect(c.destination);
+  inp.connect(out); inp.connect(verb); verb.connect(wet); wet.connect(out); out.connect(trim); trim.connect(lim); lim.connect(c.destination);
   return { in: inp, wet };
 }
 // a made-up wood-panelled room: decaying noise that grows darker as it fades
@@ -533,11 +537,12 @@ function sampleNote(set, m, t, dur, g, dest, leg = {}, s = snd(), under = false)
   }
   out.gain.setValueAtTime(0, t0);
   if (s.struck) out.gain.linearRampToValueAtTime(lvl, t0 + .006);
-  else out.gain.setTargetAtTime(lvl, t0, s.organ ? .025 : leg.in ? .045 : .085);          // a fresh entry swells in more gently
+  else out.gain.setTargetAtTime(lvl, t0 + (s.organ && leg.in ? .03 : 0), s.organ ? .02 : leg.in ? .045 : .085);   // a fresh entry swells in more gently
   src.connect(out); out.connect(dest || bus.in);
   src.start(Math.max(c.currentTime, t0), s.struck ? 0 : OFFSET);
   if (dur) {
-    const rel = s.struck ? .12 : leg.out ? .06 : .16, end = s.struck ? t + dur : t + dur - (leg.out ? .02 : .04);
+    // an organ stops one pipe and starts the next (overlapping them made the sound bump up on every note); voices blend
+    const rel = s.struck ? .12 : s.organ && leg.out ? .012 : leg.out ? .06 : .16, end = s.struck ? t + dur : t + dur - (s.organ && leg.out ? 0 : leg.out ? .02 : .04);
     out.gain.setTargetAtTime(0, end, rel); src.stop(end + 7 * rel + .02);
   }
   singSounds.push({ osc: src, out });
@@ -850,11 +855,11 @@ function openSingSettings() {
   if (singCfg.drill === "tune") {
     s = `<div class="grp">your part · the one you sing and get marked on</div><div class="chips">` +
       VOICE_PARTS.map(([k, name]) => chip(myPart() === k, cap(name), `setSing('mine','${k}')`)).join("") +
-      chip(myPart() === null, "just listen", `setSing('mine','listen')`) + `</div>`;
+      (tune && tune.T.warm ? "" : chip(myPart() === null, "just listen", `setSing('mine','listen')`)) + `</div>`;
     const T = TUNES.find(x => x.id === singCfg.tune) || TUNES[0], sh = keyShift(T);
     s += `<div class="grp">key · lower ← → higher</div><div class="chips">` + [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6].map(d =>
       chip(sh === d, acc(keyName((T.key + d + 12) % 12)) + (d === 0 ? " <i>as written</i>" : ""), `setKey(${d})`)).join("") + `</div>`;
-    s += `<div class="grp">show the music as</div><div class="chips">` +
+    if (!(tune && tune.T.warm)) s += `<div class="grp">show the music as</div><div class="chips">` +
       VIEWS.map(([v, l]) => chip((singCfg.view || "lane") === v, l, `setView('${v}')`)).join("") + `</div>`;
     s += `<div class="grp">sound</div><div class="chips">` +
       Object.entries(SOUNDS).map(([k, v]) => chip((singCfg.sound || "oohs") === k, v.name, `setSound('${k}')`)).join("") + `</div>`;
@@ -952,16 +957,16 @@ function warmUp(w) {
     });
     if (w.rest) for (const k in voices) voices[k].push(`r:${w.rest}`);
   }
-  return { id: w.id, name: w.name, sub: w.sub, about: w.about, warm: true, level: w.level, bpm: w.bpm, meter: w.meter, key: w.key, words: words.join(" "),
+  return { id: w.id, name: w.name, sub: w.sub, about: w.about, warm: true, level: w.level, solo: !!w.solo, bpm: w.bpm, meter: w.meter, key: w.key, words: words.join(" "),
            voices: Object.fromEntries(Object.entries(voices).map(([k, a]) => [k, a.join(" ")])) };
 }
 const WARM_TUNES = [
   // higher voices in unison, lower voices an octave below
   warmUp({ id: "fives", name: "Five-note scale", sub: "ma me mi mo mu · up a half step each time", about: "up and down five notes",
-    bpm: 84, meter: [3, 4, 0], key: 10, base: [58, 58, 46, 46], reps: 7, level: .63, rest: 1,
+    bpm: 84, meter: [3, 4, 0], key: 10, base: [58, 58, 46, 46], reps: 7, solo: true, rest: 1,
     steps: [[0, .5, "ma"], [2, .5, "me"], [4, .5, "mi"], [5, .5, "mo"], [7, .5, "mu"], [5, .5, "mo"], [4, .5, "mi"], [2, .5, "me"], [0, 1.5, "ma"]] }),
   warmUp({ id: "arp", name: "Arpeggio", sub: "1 3 5 8 on “ah” · up a half step each time", about: "up the chord to the octave and back",
-    bpm: 92, meter: [4, 4, 0], key: 10, base: [58, 58, 46, 46], reps: 5, level: .7, rest: .5,
+    bpm: 92, meter: [4, 4, 0], key: 10, base: [58, 58, 46, 46], reps: 5, solo: true, rest: .5,
     steps: [[0, 1, "ah"], [4, 1, "_"], [7, 1, "_"], [12, 1, "_"], [7, 1, "_"], [4, 1, "_"], [0, 1.5, "_"]] }),
   // four parts: I IV I V I, held on "loo" so the group can listen and tune each chord
   warmUp({ id: "cadence", name: "Chord tuning", sub: "four parts on “loo” · up a half step each time", about: "a group warm-up: I, IV, I, V, I",
@@ -991,6 +996,8 @@ const tpc = m => spell(((m % 12) + 12) % 12, tune ? tune.key : 5);
 const keyName = k => spell(k, k);
 const keyShift = T => (singCfg.keys || {})[T.id] || 0;   // semitones from the written key, −5 … +6
 const myPart = () => singCfg.mine === "listen" ? null : (singCfg.mine || { soprano: "S", alto: "A", tenor: "T", bass: "B" }[singCfg.voice]);
+// in a warm-up you always sing a part: the one chosen, or the one your voice suggests
+const warmPart = () => myPart() || { soprano: "S", alto: "A", tenor: "T", bass: "B" }[singCfg.voice] || "A";
 const partName = k => k ? VOICE_PARTS.find(p => p[0] === k)[1] : "just listening";
 function loadTune(keepPos = false) {
   cancelAnimationFrame(tuneRaf); stopSingSound();
@@ -1014,7 +1021,7 @@ function loadTune(keepPos = false) {
   }
   // ge = when each syllable ends (its last held note)
   for (const [k] of VOICE_PARTS) { let head = null; for (const n of v[k]) { if (n.w && n.w !== "_") head = n; if (head) head.ge = n.t + n.d; } }
-  const mine = myPart(), sung = mine ? v[mine] : [];
+  const mine = T.warm ? warmPart() : myPart(), sung = mine ? v[mine] : [];
   const mlo = sung.length ? Math.min(...sung.map(n => n.m)) : 48, mhi = sung.length ? Math.max(...sung.map(n => n.m)) : 72;
   sung.forEach(n => { n.frames = 0; n.voiced = 0; n.hits = 0; n.result = null; });
   const all = Object.values(v).flat();
@@ -1060,7 +1067,8 @@ function rewindTune() { if (tune && tune.start !== null) stopTune(); if (tune) {
 // how loud each voice plays: parts turned off are silent, yours is loudest.
 // the other parts you've turned on play softer than yours (about 8 dB), so yours stays clear while you hear how it fits
 const MINE_BOOST = 1.4, OTHER_LEVEL = 0.55;
-const voiceLevel = k => !singCfg.hear[k] ? 0 : !(tune && tune.mine) ? 1 : k === tune.mine ? MINE_BOOST : OTHER_LEVEL;
+const voiceLevel = k => tune && tune.T.warm ? (k === tune.mine ? MINE_BOOST : tune.T.solo ? 0 : OTHER_LEVEL)
+  : !singCfg.hear[k] ? 0 : !(tune && tune.mine) ? 1 : k === tune.mine ? MINE_BOOST : OTHER_LEVEL;
 // what actually reaches the speaker, measured by rendering every carol and part offline and weighting it as a phone plays it:
 // - on the speaker, tenor and bass sit 2–3 dB under the upper parts (a phone has little low end), so they're lifted a touch
 // - warm-ups where parts sing the same notes add up louder than a carol, so each has its own level
@@ -1082,6 +1090,7 @@ function toggleVoice(k) {
   else if (tune) playChordAt(tune.pos);                   // paused: hear the chord with this voice in or out
   renderTune(); if (tune) drawLane(tune.start !== null ? tune.st : tune.pos);
 }
+function warmChoose(k) { if (tune && k !== tune.mine) choosePart(k); }
 // changing your part (from Settings): the view, the louder mix, the ball and the marking all follow it at once, even mid-song
 function choosePart(k) {
   if (!tune) return;
@@ -1170,8 +1179,8 @@ function renderTune() {
   document.getElementById("nextBtn").innerHTML = "⟲ top";
   document.getElementById("setBtn").innerHTML = `${tune.mine ? cap(partName(tune.mine)) : "Listen"} · ${acc(keyName(tune.key))} · ${TEMPOS.find(x => x[0] === singCfg.tempo)[1]}`;
   document.getElementById("voices").innerHTML = VOICE_PARTS.map(([k, name]) =>
-    `<button class="vchip ${singCfg.hear[k] ? "on" : ""} ${k === tune.mine ? "mine" : ""}" onclick="toggleVoice('${k}')" aria-label="${name}${k === tune.mine ? " (your part)" : ""}: ${singCfg.hear[k] ? "on, tap to turn off" : "off, tap to hear and see it"}">
-      <span class="sw" style="background:${VCOL[k]}"></span>${name}${k === tune.mine ? `<span class="mel">your part</span>` : k === (tune.T.melody || "S") ? `<span class="mel">♪ melody</span>` : ""}</button>`).join("");
+    `<button class="vchip ${(tune.T.warm ? k === tune.mine : singCfg.hear[k]) ? "on" : ""} ${k === tune.mine ? "mine" : ""}" onclick="${tune.T.warm ? `warmChoose('${k}')` : `toggleVoice('${k}')`}" aria-label="${name}${k === tune.mine ? " (your part)" : ""}: ${singCfg.hear[k] ? "on, tap to turn off" : "off, tap to hear and see it"}">
+      <span class="sw" style="background:${VCOL[k]}"></span>${name}${k === tune.mine ? `<span class="mel">your part</span>` : !tune.T.warm && k === (tune.T.melody || "S") ? `<span class="mel">♪ melody</span>` : ""}</button>`).join("");
   const best = tune.mine && (singCfg.tuneBest || {})[tune.T.id + ":" + tune.mine];
   document.getElementById("score").textContent = listening && best !== undefined && best !== null && tune.mine ? `best ${best}% singing ${partName(tune.mine)}` : "";
   if (tune.start === null && !tune.done) { const s = document.getElementById("sstatus"); s.innerHTML = ""; s.className = "status"; }
@@ -1182,7 +1191,7 @@ const focusPart = () => tune.mine || tune.T.melody || "S";
 const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const sylOn = (n, st) => st >= n.t && st < (n.ge || n.t + n.d);
 const sylCls = (n, st) => sylOn(n, st) ? "on" : st >= (n.ge || n.t + n.d) ? "past" : "";
-const curView = () => VIEWS.some(v => v[0] === singCfg.view) ? singCfg.view : "lane";   // (a saved "words" falls back here)
+const curView = () => tune && tune.T.warm ? "lane" : VIEWS.some(v => v[0] === singCfg.view) ? singCfg.view : "lane";   // warm-ups: karaoke only   // (a saved "words" falls back here)
 function cycleView() {
   const i = VIEWS.findIndex(v => v[0] === curView());
   singCfg.view = VIEWS[(i + 1) % VIEWS.length][0]; save();
@@ -1192,7 +1201,7 @@ function drawLane(st) {
   const view = curView();
   document.getElementById("lane").innerHTML = view === "staff" ? drawStaff(st) : view === "parts" ? drawParts(st) : drawPitchView(st, view);
   const vb = document.getElementById("viewBtn");
-  if (vb) vb.innerHTML = `${VIEWS.find(v => v[0] === view)[1]} <span>⇄</span>`;
+  if (vb) { vb.innerHTML = `${VIEWS.find(v => v[0] === view)[1]} <span>⇄</span>`; vb.style.display = tune && tune.T.warm ? "none" : ""; }
 }
 // how wide a syllable is in the karaoke bars (bold 14px), measured in the real font; a rough guess where there's no canvas
 const sylW = (() => { const cache = {}; let g = null;
@@ -1217,7 +1226,7 @@ function drawPitchView(st, view) {
     if (inside > bestIn + 1e-9) { bestIn = inside; R = r; }
   }
   // the other parts you've turned on show in karaoke too, faded behind yours: widen the view to take them in
-  const others = view === "lane" ? VOICE_PARTS.map(p => p[0]).filter(k => k !== f && singCfg.hear[k]) : [];
+  const others = view === "lane" && !tune.T.warm ? VOICE_PARTS.map(p => p[0]).filter(k => k !== f && singCfg.hear[k]) : [];
   const om = others.flatMap(k => tune.v[k].map(n => n.m));
   // …but never past about two and a third octaves, so your own part stays big and clear: the room goes to whichever side
   // the other parts lie, and anything beyond that runs off the edge
@@ -1494,7 +1503,7 @@ function openAbout() {
       ${li("mic", "Tap the microphone and sing: the ball shows your voice against your part. Headphones help it hear only you.")}
       ${li("view", "<i>Karaoke</i> changes the view: karaoke, shape notes, notation, or all four parts at once.")}
       ${li("set", "The button beside play sets your part, the key, the sound and the speed.")}
-      ${li("warm", "Warm up first: a five-note scale, an arpeggio and chord tuning, each rising a half step at a time. Intervals and chord tones train your ear.")}
+      ${li("warm", "Warm up first: a five-note scale, an arpeggio and chord tuning, each rising a half step at a time. Pick your part with the buttons under the music.")}
     </ul>
     <h4>Singing in harmony</h4>
     <p>Most carols are set in four parts: soprano and alto for higher voices, tenor and bass for lower ones. The tune is usually on top, and the other three weave the harmony beneath it. Learn one part well enough to hold it while others sing theirs, and the room fills with music.</p>
@@ -1508,8 +1517,8 @@ function openAbout() {
 
 // ---------- home and the songbook ----------
 const PLAY_ICON = `<svg viewBox="0 0 24 24"><path d="M6 3.5v17l15-8.5z"/></svg>`;
-const WARMUPS = [["int", "Intervals", "ear training: hear a note, sing the 3rd, 5th or octave"], ["chord", "Chord tones", "ear training: root, third and fifth, one at a time"]];
-let book = singCfg.drill === "tune" ? "carols" : "warm";
+if (singCfg.drill !== "tune") singCfg.drill = "tune";   // the interval and chord-tone drills are gone
+let book = TUNES.find(t => t.id === singCfg.tune)?.warm ? "warm" : "carols";
 function setTitle(name, sub) { document.getElementById("ttlName").innerHTML = name; document.getElementById("ttlSub").innerHTML = sub; }
 function showBook(b) {
   book = b;
@@ -1522,12 +1531,10 @@ function showBook(b) {
         const best = Math.max(-1, ...Object.keys(bests).filter(k => k.startsWith(t.id + ":")).map(k => bests[k]));
         return `<button class="${singCfg.drill === "tune" && t.id === singCfg.tune ? "now" : ""}" onclick="openCarol('${t.id}')">
           <span class="nm">${t.name.replace(/'/g, "’")}<small>${t.sub} · words ${t.poet}</small></span>${best >= 0 ? `<span class="best">best ${best}%</span>` : ""}<span class="go">${PLAY_ICON}</span></button>`; }).join("")
-    : WARM_TUNES.map(t => `<button class="${singCfg.drill === "tune" && t.id === singCfg.tune ? "now" : ""}" onclick="openCarol('${t.id}')"><span class="nm">${t.name}<small>${t.about}</small></span><span class="go">${PLAY_ICON}</span></button>`).join("")
-      + WARMUPS.map(([d, n, sub]) => `<button class="${singCfg.drill === d ? "now" : ""}" onclick="openWarmup('${d}')"><span class="nm">${n}<small>${sub}</small></span><span class="go">${PLAY_ICON}</span></button>`).join("");
+    : WARM_TUNES.map(t => `<button class="${singCfg.drill === "tune" && t.id === singCfg.tune ? "now" : ""}" onclick="openCarol('${t.id}')"><span class="nm">${t.name}<small>${t.about}</small></span><span class="go">${PLAY_ICON}</span></button>`).join("");
 }
 function leaveHome() { document.body.classList.remove("home"); }
 function openCarol(id) { leaveHome(); singCfg.tune = id; if (singCfg.drill === "tune") { save(); newExercise(); } else setDrill("tune"); }
-function openWarmup(d) { leaveHome(); setDrill(d); }
 function goHome() { stopAll(); closePicker(); document.body.classList.add("home"); showBook(book); }
 function ttlTap() { if (singCfg.drill === "tune") openTunePicker(); }
 

@@ -131,11 +131,12 @@ async function run(engine, [device, label], scheme, base, opts = {}) {
     // ---- back, warm-ups
     check(`${tag} back goes home`, await ev(`handleBack() && document.body.classList.contains("home")`));
     await tap("#pillWarm"); await page.waitForTimeout(200);
-    check(`${tag} Warm-ups: three sung warm-ups and two ear-training drills`, await ev(`document.querySelectorAll("#bookList button").length === 5`));
+    check(`${tag} Warm-ups: the three sung warm-ups`, await ev(`document.querySelectorAll("#bookList button").length === 3`));
     await tap(`#bookList button:nth-child(1)`); await page.waitForTimeout(500);
-    check(`${tag} the five-note scale opens and draws`, await ev(`tune.T.id === "fives" && document.querySelectorAll("#lane .nb").length > 5`));
-    await ev(`goHome()`); await tap("#pillWarm"); await tap(`#bookList button:nth-child(4)`); await page.waitForTimeout(500);
-    check(`${tag} Intervals opens its ladder`, await ev(`ex && ex.kind === "int" && document.querySelectorAll("#ladder line").length > 5`));
+    check(`${tag} the five-note scale opens in karaoke, your part only, no view button`, await ev(`tune.T.id === "fives" && document.querySelectorAll("#lane .nb").length > 5 && !document.querySelector("#lane .ob") && getComputedStyle(document.getElementById("viewBtn")).display === "none"`));
+    await tap("#voices .vchip:nth-child(4)");
+    check(`${tag} tapping bass makes it the part shown`, await ev(`tune.mine === "B" && [...document.querySelectorAll("#lane .nb")].every(r => r.getAttribute("fill") === "var(--B)")`));
+    await tap("#voices .vchip:nth-child(2)");
     await ev(`goHome()`); await tap("#pillCarols");
     // ---- offline (website only): the service worker installs and caches the page, fonts, pictures and icons
     if (scheme === "http" && !opts.noSW) {
