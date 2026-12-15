@@ -193,6 +193,8 @@
   .fill svg.lane { max-width: 400px; }
   .lane .nt { font-size: 12px; fill: var(--soft); pointer-events: none; }
   .lane .nt.hit { fill: var(--card); }
+  .lane .ob { opacity: .38; } .lane .ob.past { opacity: .15; }   /* the other parts you've turned on: faint, behind yours */
+  html[data-theme="dark"] .lane .ob { opacity: .55; } html[data-theme="dark"] .lane .ob.past { opacity: .2; }
   .lane .ph { stroke: var(--accent); stroke-width: 1.5; opacity: .6; }
   .lane .wband { fill: var(--card); opacity: .7; }
   .lane .wd { font-size: 14px; fill: var(--soft); dominant-baseline: central; pointer-events: none; }
@@ -817,7 +819,7 @@ function openSingSettings() {
       TEMPOS.map(([v, l]) => chip(singCfg.tempo === v, l, `setSing('tempo',${v})`)).join("") + `</div>`;
     s += `<div class="grp">the music plays through</div><div class="chips">` +
       chip(!singCfg.phones, "the phone's speaker", `setSing('phones',false)`) + chip(!!singCfg.phones, "headphones", `setSing('phones',true)`) + `</div>`;
-    s += `<div class="pronote">Tap a part under the music to sing it: the view, the mix and the voice ball all switch to it. Hold a part to mute it. Headphones help: then the mic hears only you, and the ball is steadier.</div>` +
+    s += `<div class="pronote">Choose your part here; it stays yours. Tap the parts under the music to hear and see others alongside it, softer and fainter than yours. Headphones help: then the mic hears only you, and the ball is steadier.</div>` +
       `<div class="credit">Music and words public domain (Mutopia Project). Pipe organ: Bureå Funeral Chapel Gedackt 8', sampled by Lars Palo (CC BY-SA 2.5). Other voices and instruments: Fluid R3 soundfont by Frank Wen (CC BY 3.0).</div>`;
   } else if (singCfg.drill === "int") {
     s += `<div class="grp">intervals</div><div class="chips">` +
@@ -837,6 +839,10 @@ function openSingSettings() {
   document.getElementById("sheet").classList.add("open");
 }
 function setSing(k, v) {
+  if (k === "mine" && v !== "listen" && tune && tune.start !== null && tune.mine) {   // mid-song: switch parts without stopping
+    if (v !== tune.mine) choosePart(v);
+    openSingSettings(); return;
+  }
   const was = singCfg[k]; singCfg[k] = v; singDirty = true; save(); openSingSettings();
   if ((k === "mode" || k === "phones") && was !== v && stream) { stopListen(); startListen(); }   // drone / speaker turn on echo cancelling
 }
@@ -1008,21 +1014,17 @@ function stopTune() {
   if (tune) { tune.start = null; tune.pos = Math.max(0, Math.min(tune.end, tune.st)); renderTune(); drawLane(tune.pos); }
 }
 function rewindTune() { if (tune && tune.start !== null) stopTune(); if (tune) { tune.pos = 0; tune.done = false; tune.trail = []; renderTune(); drawLane(0); } }
-// how loud each voice plays: muted voices silent, your own part a little louder than the rest (about +3 dB)
-const MINE_BOOST = 1.4;
-const voiceLevel = k => singCfg.hear[k] ? (k === (tune && tune.mine) ? MINE_BOOST : 1) : 0;
+// how loud each voice plays: parts turned off are silent, yours is loudest.
+// the other parts you've turned on play softer than yours (about 8 dB), so yours stays clear while you hear how it fits
+const MINE_BOOST = 1.4, OTHER_LEVEL = 0.55;
+const voiceLevel = k => !singCfg.hear[k] ? 0 : !(tune && tune.mine) ? 1 : k === tune.mine ? MINE_BOOST : OTHER_LEVEL;
 function toggleVoice(k) {
   singCfg.hear[k] = !singCfg.hear[k]; save();
   if (tune && tune.start !== null && tuneGains[k]) tuneGains[k].gain.setTargetAtTime(voiceLevel(k), ctx.currentTime, 0.03);
   else if (tune) playChordAt(tune.pos);                   // paused: hear the chord with this voice in or out
   renderTune(); if (tune) drawLane(tune.start !== null ? tune.st : tune.pos);
 }
-// the part buttons under the music: tap one to make it your part (the view, the louder mix, the needle and the
-// marking all follow it at once, even mid-song); hold one to mute or unmute it
-let chipTimer = 0, chipHeld = false;
-function chipDown(k) { chipHeld = false; clearTimeout(chipTimer); chipTimer = setTimeout(() => { chipHeld = true; toggleVoice(k); }, 450); }
-function chipUp() { clearTimeout(chipTimer); }
-function chipTap(k) { if (chipHeld) { chipHeld = false; return; } choosePart(k); }
+// changing your part (from Settings): the view, the louder mix, the ball and the marking all follow it at once, even mid-song
 function choosePart(k) {
   if (!tune) return;
   if (k === tune.mine) { toggleVoice(k); return; }       // tapping your own part again mutes or unmutes your guide
@@ -1110,8 +1112,8 @@ function renderTune() {
   document.getElementById("nextBtn").innerHTML = "⟲ top";
   document.getElementById("setBtn").innerHTML = `${tune.mine ? cap(partName(tune.mine)) : "Listen"} · ${acc(keyName(tune.key))} · ${TEMPOS.find(x => x[0] === singCfg.tempo)[1]}`;
   document.getElementById("voices").innerHTML = VOICE_PARTS.map(([k, name]) =>
-    `<button class="vchip ${singCfg.hear[k] ? "on" : ""} ${k === tune.mine ? "mine" : ""}" onpointerdown="chipDown('${k}')" onpointerup="chipUp()" onpointerleave="chipUp()" oncontextmenu="return false" onclick="chipTap('${k}')" aria-label="${name}: ${k === tune.mine ? "your part" : "tap to sing it"}, ${singCfg.hear[k] ? "on" : "muted"} (hold to mute)">
-      <span class="sw" style="background:${VCOL[k]}"></span>${name}${k === (tune.T.melody || "S") ? `<span class="mel">♪ melody</span>` : ""}</button>`).join("");
+    `<button class="vchip ${singCfg.hear[k] ? "on" : ""} ${k === tune.mine ? "mine" : ""}" onclick="toggleVoice('${k}')" aria-label="${name}${k === tune.mine ? " (your part)" : ""}: ${singCfg.hear[k] ? "on, tap to turn off" : "off, tap to hear and see it"}">
+      <span class="sw" style="background:${VCOL[k]}"></span>${name}${k === tune.mine ? `<span class="mel">your part</span>` : k === (tune.T.melody || "S") ? `<span class="mel">♪ melody</span>` : ""}</button>`).join("");
   const best = tune.mine && (singCfg.tuneBest || {})[tune.T.id + ":" + tune.mine];
   document.getElementById("score").textContent = listening && best !== undefined && best !== null && tune.mine ? `best ${best}% singing ${partName(tune.mine)}` : "";
   if (tune.start === null && !tune.done) { const s = document.getElementById("sstatus"); s.innerHTML = ""; s.className = "status"; }
@@ -1155,7 +1157,10 @@ function drawPitchView(st, view) {
     const inside = notes.reduce((a, n) => a + (n.m >= r && n.m <= r + 12 ? n.d : 0), 0);
     if (inside > bestIn + 1e-9) { bestIn = inside; R = r; }
   }
-  let lo = Math.min(R, mn) - 1.2, hi = Math.max(R + 12, mx) + 1.2;
+  // the other parts you've turned on show in karaoke too, faded behind yours: widen the view to take them in
+  const others = view === "lane" ? VOICE_PARTS.map(p => p[0]).filter(k => k !== f && singCfg.hear[k]) : [];
+  const om = others.flatMap(k => tune.v[k].map(n => n.m));
+  let lo = Math.min(R, mn, ...om) - 1.2, hi = Math.max(R + 12, mx, ...om) + 1.2;
   const top = view === "shapes" ? 62 : 44, H = view === "shapes" ? 250 : 270, rh = H / (hi - lo);
   const y = m => top + (hi - m) / (hi - lo) * H, x = t => PX + (t - st) * PPS, vis = n => x(n.t + n.d) >= -10 && x(n.t) <= 310;
   let s = "";
@@ -1164,6 +1169,11 @@ function drawPitchView(st, view) {
   if (view === "lane") {
     // only the part you follow: solid bars in its colour, joined so the shape of the line is easy to see
     const bh = Math.max(18, Math.min(26, rh * 1.3));
+    for (const k of others) for (const n of tune.v[k]) {
+      if (!vis(n)) continue;
+      const x0 = x(n.t), w = Math.max(3, x(n.t + n.d) - x0 - 2), oh = Math.max(7, bh * 0.42);
+      s += `<rect class="ob${st >= n.t + n.d ? " past" : ""}" x="${x0.toFixed(1)}" y="${(y(n.m) - oh / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${oh.toFixed(1)}" rx="${(oh / 2).toFixed(1)}" fill="${VCOL[k]}"/>`;
+    }
     s += `<text class="kpart" x="4" y="20" fill="${col}">● ${cap(partName(f))}${f === (tune.T.melody || "S") ? " · melody" : ""}</text>`;
     notes.forEach((n, i) => { const nx = notes[i + 1];
       if (nx && Math.abs(n.t + n.d - nx.t) < 1e-3 && nx.m !== n.m && (vis(n) || vis(nx)))
@@ -1414,7 +1424,7 @@ function openAbout() {
     <h4>How to use it</h4>
     <ul>
       ${li("play", "Pick a carol from the songbook and press play. All four parts sing, yours a little louder than the rest, and the words move along with the music.")}
-      ${li("parts", "Tap <i>soprano</i>, <i>alto</i>, <i>tenor</i> or <i>bass</i> under the music to make it your part. Hold one to mute it.")}
+      ${li("parts", "Choose your part with the button beside play. Then tap <i>soprano</i>, <i>alto</i>, <i>tenor</i> or <i>bass</i> under the music to hear and see the others along with yours, softer and fainter.")}
       ${li("mic", "Tap the microphone and sing: the ball shows your voice against your part. Headphones help it hear only you.")}
       ${li("view", "<i>Karaoke</i> changes the view: karaoke, shape notes, notation, or all four parts at once.")}
       ${li("set", "The button beside play sets your part, the key, the sound and the speed.")}

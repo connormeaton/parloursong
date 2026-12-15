@@ -60,7 +60,17 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     check("each voice stays in its range", TUNES.every(T => ["S","A","T","B"].every(k => parseTune(T.voices[k]).every(n => n.m >= VOICE_RANGE[{S:"soprano",A:"alto",T:"tenor",B:"bass"}[k]][0] - 2 && n.m <= VOICE_RANGE[{S:"soprano",A:"alto",T:"tenor",B:"bass"}[k]][1] + 2))));
     check("the words go along the bottom, the first syllable lit at the start", /class="wd[^"]* on/.test(els.lane.innerHTML) && els.lane.innerHTML.includes(">Si-<"));
     singCfg.voice = "alto"; singCfg.mine = null; singCfg.tune = "rose"; loadTune();
-    check("carol dropdown, four voice buttons, karaoke shows only your part (alto)", els.tuneBtn.innerHTML.includes("Lo, How a Rose") && (els.voices.innerHTML.match(/vchip/g) || []).length === 4 && els.lane.innerHTML.includes("var(--A)") && !els.lane.innerHTML.includes("var(--B)") && els.lane.innerHTML.includes('class="nb'));
+    const nbFill = () => [...new Set((els.lane.innerHTML.match(/class="nb[^>]*/g) || []).map(r => r.split('fill="')[1].split('"')[0]))].join();
+    const obFill = () => [...new Set((els.lane.innerHTML.match(/class="ob[^>]*/g) || []).map(r => r.split('fill="')[1].split('"')[0]))].sort().join();
+    check("carol dropdown, four voice buttons, karaoke: your part (alto) in full, the others faded behind", els.tuneBtn.innerHTML.includes("Lo, How a Rose") && (els.voices.innerHTML.match(/vchip/g) || []).length === 4
+      && nbFill() === "var(--A)" && obFill() === "var(--B),var(--S),var(--T)" && els.voices.innerHTML.includes("your part"));
+    toggleVoice("B"); toggleVoice("T");
+    check("turning tenor and bass off: only soprano shows faded beside your alto", nbFill() === "var(--A)" && obFill() === "var(--S)" && !singCfg.hear.T && singCfg.mine !== "T");
+    toggleVoice("B"); toggleVoice("T");
+    { singCfg.mine = "T"; loadTune(); toggleVoice("A"); toggleVoice("B");
+      const yOf = cls => (els.lane.innerHTML.match(new RegExp('class="' + cls + '[^>]*', "g")) || []).map(r => +r.split(' y="')[1].split('"')[0]);
+      check("singing tenor with soprano on: tenor stays your part, soprano shows above it, faint", tune.mine === "T" && nbFill() === "var(--T)" && obFill() === "var(--S)" && Math.min(...yOf("ob")) < Math.min(...yOf("nb")));
+      toggleVoice("A"); toggleVoice("B"); singCfg.mine = null; loadTune(); }
     check("your part defaults from your voice: alto", tune.mine === "A" && els.psub.innerHTML.includes("alto") && els.voices.innerHTML.includes("mine"));
     openTunePicker(); check("carol menu lists the four, with poets, and a tick on the current one", ["Lo, How a Rose", "Silent Night", "Bleak Midwinter", "Auld Lang Syne", "Rossetti"].every(n => els.plist.innerHTML.includes(n)) && (els.plist.innerHTML.match(/✓/g) || []).length === 1);
     pickTune("silent"); check("picking a carol loads it", tune.T.id === "silent" && els.tuneBtn.innerHTML.includes("Silent Night") && !els.sheet.classList.contains("open"));
@@ -130,14 +140,16 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     const total = ["S","A","T","B"].reduce((a, k) => a + tune.v[k].length, 0);
     check("▶ schedules your first note and all four voices", log.filter(e => e[0] === "start").length - starts === 1 + total && els.playBtn.ariaLabel === "stop");
     tuneStep(4, null);
-    choosePart("T"); check("tapping tenor mid-song: it's your part, louder, shown in karaoke, still playing", tune.start !== null && tune.mine === "T" && singCfg.mine === "T" && tuneGains.T.gain.value > tuneGains.A.gain.value && els.lane.innerHTML.includes("var(--T)") && !els.lane.innerHTML.includes('fill="var(--A)"') && els.psub.innerHTML.includes("tenor"));
+    choosePart("T"); check("tapping tenor mid-song: it's your part, louder, shown in karaoke, still playing", tune.start !== null && tune.mine === "T" && singCfg.mine === "T" && tuneGains.T.gain.value > tuneGains.A.gain.value && nbFill() === "var(--T)" && els.psub.innerHTML.includes("tenor"));
     check("notes already gone by are not marked", tune.sung.filter(n => n.t + n.d <= 4).every(n => n.result === "skip"));
     choosePart("T"); check("tapping your own part again mutes it", !singCfg.hear.T && tuneGains.T.gain.value === 0);
     choosePart("T"); check("and again brings it back", singCfg.hear.T && tuneGains.T.gain.value > 1);
     choosePart("A");
     toggleVoice("B"); check("muting bass while playing turns its volume to 0", tuneGains.B.gain.value === 0);
-    toggleVoice("B"); check("and back on", tuneGains.B.gain.value === 1);
-    check("your part (alto) plays a little louder than the others", tuneGains.A.gain.value > tuneGains.S.gain.value && tuneGains.A.gain.value <= 1.5 && tuneGains.S.gain.value === 1);
+    toggleVoice("B"); check("and back on, softer than your part", tuneGains.B.gain.value === OTHER_LEVEL);
+    check("your part (alto) plays louder than the others", tuneGains.A.gain.value > tuneGains.S.gain.value && tuneGains.A.gain.value <= 1.5 && tuneGains.S.gain.value === OTHER_LEVEL);
+    setSing("mine", "T"); check("choosing tenor in Settings mid-song: switches without stopping", tune.start !== null && tune.mine === "T" && tuneGains.T.gain.value === MINE_BOOST && tuneGains.A.gain.value === OTHER_LEVEL); closePicker();
+    setSing("mine", "A"); closePicker();
     const at = st => tune.sung.find(n => st >= n.t && st < n.t + n.d);
     tuneStep(-1.5, null); check("no count-in text", els.sstatus.innerHTML === "");
     tuneStep(2, null); check("mic off: no text, nothing marked", els.sstatus.innerHTML === "" && tune.trail.length === 0);
