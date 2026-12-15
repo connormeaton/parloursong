@@ -8,7 +8,7 @@ const cl = () => ({ _s: new Set(), add(c) { this._s.add(c); }, remove(c) { this.
 const els = {};
 const el = id => els[id] || (els[id] = { id, innerHTML: "", textContent: "", disabled: false, hidden: true, className: "", style: {}, setAttribute(k, v) { this[k] = v; }, classList: cl() });
 const keys = Array.from({ length: 24 }, (_, k) => ({ dataset: { i: String(k % 12) }, classList: cl() }));
-global.document = { getElementById: el, querySelectorAll: () => keys, addEventListener() {}, hidden: false, body: { classList: cl() } };
+global.document = { documentElement: { dataset: {} }, querySelector: () => null, getElementById: el, querySelectorAll: () => keys, addEventListener() {}, hidden: false, body: { classList: cl() } };
 global.performance = { now: () => Date.now() };
 global.requestAnimationFrame = () => 1; global.cancelAnimationFrame = () => {};
 global.navigator = {};
@@ -53,7 +53,7 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     check("each voice stays in its range", TUNES.every(T => ["S","A","T","B"].every(k => parseTune(T.voices[k]).every(n => n.m >= VOICE_RANGE[{S:"soprano",A:"alto",T:"tenor",B:"bass"}[k]][0] - 2 && n.m <= VOICE_RANGE[{S:"soprano",A:"alto",T:"tenor",B:"bass"}[k]][1] + 2))));
     check("the words go along the bottom, the first syllable lit at the start", /class="wd[^"]* on/.test(els.lane.innerHTML) && els.lane.innerHTML.includes(">Si-<"));
     singCfg.voice = "alto"; singCfg.mine = null; singCfg.tune = "rose"; loadTune();
-    check("carol dropdown, four voice buttons, karaoke shows only your part (alto)", els.tuneBtn.innerHTML.includes("Lo, How a Rose") && (els.voices.innerHTML.match(/vchip/g) || []).length === 4 && els.lane.innerHTML.includes("#6f8a68") && !els.lane.innerHTML.includes("#4f6475") && els.lane.innerHTML.includes('class="nb'));
+    check("carol dropdown, four voice buttons, karaoke shows only your part (alto)", els.tuneBtn.innerHTML.includes("Lo, How a Rose") && (els.voices.innerHTML.match(/vchip/g) || []).length === 4 && els.lane.innerHTML.includes("var(--A)") && !els.lane.innerHTML.includes("var(--B)") && els.lane.innerHTML.includes('class="nb'));
     check("your part defaults from your voice: alto", tune.mine === "A" && els.psub.innerHTML.includes("alto") && els.voices.innerHTML.includes("mine"));
     openTunePicker(); check("carol menu lists the four, with poets, and a tick on the current one", ["Lo, How a Rose", "Silent Night", "Bleak Midwinter", "Auld Lang Syne", "Rossetti"].every(n => els.plist.innerHTML.includes(n)) && (els.plist.innerHTML.match(/✓/g) || []).length === 1);
     pickTune("silent"); check("picking a carol loads it", tune.T.id === "silent" && els.tuneBtn.innerHTML.includes("Silent Night") && !els.sheet.classList.contains("open"));
@@ -68,6 +68,11 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     check("the other parts get the words too", tune.v.A[0].w === tune.v.S[0].w && tune.v.B.some(n => n.w === "night,"));
     openSingSettings(); check("settings: show the music as …, no rising words", els.plist.innerHTML.includes("show the music as") && els.plist.innerHTML.includes("Shape notes") && !els.plist.innerHTML.includes("Rising")); 
     check("settings: sounds from the recordings, pipe organ by default", ["Pipe organ", "Choir · ooh", "Piano", "Harmonium", "Organ"].every(n => els.plist.innerHTML.includes(n)) && snd().file === "pipe_organ" && snd().organ); closePicker();
+    check("light or dark follows the phone by default", singCfg.theme === "auto" && document.documentElement.dataset.theme === "light");
+    flipTheme(); check("the sun/moon button switches to dark, and remembers it", document.documentElement.dataset.theme === "dark" && singCfg.theme === "dark" && JSON.parse(localStorage.getItem(KEY)).sing.theme === "dark");
+    flipTheme(); check("and back to light", document.documentElement.dataset.theme === "light");
+    openSingSettings(); check("settings › appearance: match the phone, light, dark", els.plist.innerHTML.includes("match the phone") && els.plist.innerHTML.includes("setTheme('dark')"));
+    setTheme("auto"); closePicker();
     { const keep = [singCfg.tune, singCfg.mine]; let ok = true, bad = "";
       for (const T of TUNES) for (const [k] of VOICE_PARTS) {
         singCfg.tune = T.id; singCfg.mine = k; loadTune(); drawLane(0);
@@ -118,7 +123,7 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     const total = ["S","A","T","B"].reduce((a, k) => a + tune.v[k].length, 0);
     check("▶ schedules your first note and all four voices", log.filter(e => e[0] === "start").length - starts === 1 + total && els.playBtn.innerHTML.includes("<span>stop</span>"));
     tuneStep(4, null);
-    choosePart("T"); check("tapping tenor mid-song: it's your part, louder, shown in karaoke, still playing", tune.start !== null && tune.mine === "T" && singCfg.mine === "T" && tuneGains.T.gain.value > tuneGains.A.gain.value && els.lane.innerHTML.includes("#a37a4a") && !els.lane.innerHTML.includes('fill="#6f8a68"') && els.psub.innerHTML.includes("tenor"));
+    choosePart("T"); check("tapping tenor mid-song: it's your part, louder, shown in karaoke, still playing", tune.start !== null && tune.mine === "T" && singCfg.mine === "T" && tuneGains.T.gain.value > tuneGains.A.gain.value && els.lane.innerHTML.includes("var(--T)") && !els.lane.innerHTML.includes('fill="var(--A)"') && els.psub.innerHTML.includes("tenor"));
     check("notes already gone by are not marked", tune.sung.filter(n => n.t + n.d <= 4).every(n => n.result === "skip"));
     choosePart("T"); check("tapping your own part again mutes it", !singCfg.hear.T && tuneGains.T.gain.value === 0);
     choosePart("T"); check("and again brings it back", singCfg.hear.T && tuneGains.T.gain.value > 1);
@@ -161,8 +166,8 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     setSing("mine", "S"); closePicker();
     check("choosing Soprano: your part starts on C4 in F", tune.sung[0].m === 60);
     setSing("mine", "listen"); closePicker();
-    check("just listen: ▶ says play, the karaoke view follows the melody", tune.mine === null && els.playBtn.innerHTML.includes("<span>play</span>") && focusPart() === "S" && els.lane.innerHTML.includes('stroke="#7b2f3a"'));
-    setView("parts"); check("four parts view: nothing outlined when just listening", !els.lane.innerHTML.includes('class="nb') && els.lane.innerHTML.includes("#4f6475"));
+    check("just listen: ▶ says play, the karaoke view follows the melody", tune.mine === null && els.playBtn.innerHTML.includes("<span>play</span>") && focusPart() === "S" && els.lane.innerHTML.includes('stroke="var(--S)"'));
+    setView("parts"); check("four parts view: nothing outlined when just listening", !els.lane.innerHTML.includes('class="nb') && els.lane.innerHTML.includes("var(--B)"));
     setView("lane");
     setSing("mine", "A"); closePicker();
     check("back button stops the music first", (startTune(), handleBack() === true && tune.start === null));
@@ -224,6 +229,19 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     toggleMic(); setDrill("tune");
     check("back to Carols", tune && els.tabTune.classList.contains("on"));
     stopAll(); check("leaving the app stops everything", !listening && (!tune || tune.start === null));
+    // home: the songbook, the warm-ups, and the way back
+    goHome(); check("home shows the songbook: every carol, the open one marked", document.body.classList.contains("home")
+      && TUNES.every(t => els.bookList.innerHTML.includes("openCarol('" + t.id + "')")) && els.bookHead.textContent === "The songbook"
+      && els.pillCarols.classList.contains("on") && (els.bookList.innerHTML.match(/class="now"/g) || []).length === 1);
+    showBook("warm"); check("Warm-ups lists Intervals and Chord tones", els.bookList.innerHTML.includes("openWarmup('int')") && els.bookList.innerHTML.includes("openWarmup('chord')") && els.pillWarm.classList.contains("on"));
+    openCarol("bleak"); check("opening a carol leaves home and loads it, title in the top bar", !document.body.classList.contains("home") && tune && tune.T.id === "bleak"
+      && els.ttlName.innerHTML.includes("In the Bleak Midwinter") && els.ttlSub.innerHTML.includes("Holst"));
+    startTune(); check("back from a playing carol stops it first", handleBack() && tune.start === null && !document.body.classList.contains("home"));
+    check("back again goes home", handleBack() && document.body.classList.contains("home"));
+    check("back at home leaves the app", handleBack() === false);
+    openWarmup("int"); check("opening a warm-up starts it", !document.body.classList.contains("home") && ex && ex.kind === "int" && els.ttlName.innerHTML === "Intervals");
+    goHome(); check("home remembers the warm-up was last", els.bookHead.textContent === "Warm-ups" && els.bookList.innerHTML.split("openWarmup").length === 3 && els.bookList.innerHTML.indexOf("now") < els.bookList.innerHTML.indexOf("chord"));
+    openCarol("silent"); check("opening a carol from warm-ups switches to carols", singCfg.drill === "tune" && tune.T.id === "silent");
   `);
   process.exit(failures ? 1 : 0);
 })();

@@ -5,9 +5,10 @@ set -euo pipefail
 cd "$(dirname "$0")"
 SITE=~/Documents/connormeaton.github.io
 OUT=$SITE/parloursong
-rm -rf "$OUT" && mkdir -p "$OUT/fonts" "$OUT/icons"
+rm -rf "$OUT" && mkdir -p "$OUT/fonts" "$OUT/icons" "$OUT/img"
 cp app/assets/index.html "$OUT/"
-cp app/assets/fonts/EBGaramond.ttf app/assets/fonts/EBGaramond-Italic.ttf app/assets/fonts/CinzelDecorative-Regular.ttf app/assets/fonts/OFL*.txt "$OUT/fonts/"
+cp app/assets/fonts/EBGaramond.ttf app/assets/fonts/EBGaramond-Italic.ttf app/assets/fonts/CinzelDecorative-Regular.ttf app/assets/fonts/PinyonScript-Regular.ttf app/assets/fonts/OFL*.txt "$OUT/fonts/"
+cp app/assets/img/*.webp "$OUT/img/"
 mkdir -p "$OUT/samples" && cp app/assets/samples/*.js "$OUT/samples/"
 cp web/manifest.webmanifest "$OUT/"
 cp web/icons/*.png "$OUT/icons/"
