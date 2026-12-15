@@ -127,6 +127,7 @@
   .lane .kw { font-size: 14px; fill: #fffaf0; font-weight: 600; }
   .lane .wd.kw.on { fill: #fff; }
   .lane .wd.kw.past { opacity: 1; }
+  .lane .wd.kw.kup { font-size: 11px; fill: var(--ink); }
   .lane .kjoin { stroke-width: 2.5; stroke-linecap: round; }
   .lane .kpart { font-size: 14px; font-style: italic; }
   .lane .ball { fill: var(--ink); }
@@ -808,7 +809,17 @@ function loadTune(keepPos = false) {
   const words = T.words.split(" ");
   v.S.forEach((n, i) => n.w = words[i]);
   // the other parts sing the syllable that starts with theirs (hymns move together); otherwise they hold the last one
-  for (const [k] of VOICE_PARTS) if (k !== "S") v[k].forEach(n => { const q = v.S.find(o => Math.abs(o.b - n.b) < 1e-6); n.w = q ? q.w : "_"; });
+  // a part that was still holding a note when the soprano moved to a new syllable sings that syllable on its next note
+  const heads = v.S.filter(n => n.w && n.w !== "_");
+  for (const [k] of VOICE_PARTS) if (k !== "S") {
+    const used = new Set();
+    v[k].forEach(n => {
+      const i = heads.findIndex((h, j) => n.b >= h.b - 1e-6 && (j === heads.length - 1 || n.b < heads[j + 1].b - 1e-6));
+      const h = heads[i];
+      n.w = h && !used.has(i) ? h.w : "_";
+      if (h) used.add(i);
+    });
+  }
   // ge = when each syllable ends (its last held note)
   for (const [k] of VOICE_PARTS) { let head = null; for (const n of v[k]) { if (n.w && n.w !== "_") head = n; if (head) head.ge = n.t + n.d; } }
   const mine = myPart(), sung = mine ? v[mine] : [];
@@ -981,6 +992,15 @@ function drawLane(st) {
   const vb = document.getElementById("viewBtn");
   if (vb) vb.innerHTML = `${VIEWS.find(v => v[0] === view)[1]} <span>⇄</span>`;
 }
+// how wide a syllable is in the karaoke bars (bold 14px), measured in the real font; a rough guess where there's no canvas
+const sylW = (() => { const cache = {}; let g = null;
+  try { g = document.createElement("canvas").getContext("2d"); } catch (e) {}
+  return t => { if (cache[t]) return cache[t];
+    if (!g) return t.length * 7.8;
+    g.font = '600 14px "EB Garamond", Georgia, serif';
+    const w = g.measureText(t).width;
+    if (document.fonts && document.fonts.check && document.fonts.check('600 14px "EB Garamond"')) cache[t] = w;   // only keep it once the real font is in
+    return w; }; })();
 // karaoke and shape notes share one picture: time runs right to left past the playhead and
 // higher notes sit higher, zoomed to the part you follow so every step up or down is easy to see
 function drawPitchView(st, view) {
@@ -1006,15 +1026,22 @@ function drawPitchView(st, view) {
     notes.forEach((n, i) => { const nx = notes[i + 1];
       if (nx && Math.abs(n.t + n.d - nx.t) < 1e-3 && nx.m !== n.m && (vis(n) || vis(nx)))
         s += `<line class="kjoin" x1="${(x(nx.t) - 3).toFixed(1)}" x2="${(x(nx.t) + 3).toFixed(1)}" y1="${y(n.m).toFixed(1)}" y2="${y(nx.m).toFixed(1)}" stroke="${col}" opacity="${st >= nx.t ? .35 : .8}"/>`; });
-    let end = -1e9;
+    // each syllable starts on its own bar: it shrinks a little to fit the room before the next syllable,
+    // and on a note too short for it, it sits just above the bar instead (so later words never get pushed along)
+    const sylls = notes.filter(n => n.w && n.w !== "_");
     for (const n of notes) {
       const x0 = x(n.t), w = Math.max(3, x(n.t + n.d) - x0 - 2), cur = st >= n.t && st < n.t + n.d, word = n.w && n.w !== "_";
-      let tx = 0;
-      if (word) { tx = Math.max(x0 + 6, end + 3); end = tx + n.w.length * 6.6; }
-      if (!vis(n) && !(word && tx < 300 && end > 0)) continue;
+      let tx = x0 + 5, fs = 14, above = false;
+      if (word) {
+        const nx = sylls[sylls.indexOf(n) + 1], room = (nx ? x(nx.t) : x(n.t + n.d) + 40) - x0 - 5, need = sylW(n.w);
+        if (need > room) { if (need * 0.65 <= room) fs = 14 * room / need; else { above = true; fs = 11; tx = x0 + 1; } }
+      }
+      if (!vis(n) && !(word && tx < 300 && tx + sylW(n.w) > 0)) continue;
       const past = st >= n.t + n.d, op = n.result === "miss" ? .3 : past ? .4 : cur ? 1 : .85;
       s += `<rect class="nb ${n.result || ""}" x="${x0.toFixed(1)}" y="${(y(n.m) - bh / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${bh.toFixed(1)}" rx="${(bh / 2.4).toFixed(1)}" fill="${col}" stroke="${cur ? "var(--ink)" : col}" stroke-width="${cur ? 2.4 : 1}" opacity="${op}"/>`;
-      if (word) s += `<text class="wd kw ${sylCls(n, st)}" x="${tx.toFixed(1)}" y="${y(n.m).toFixed(1)}" ${tx > x0 + w - 4 ? `style="fill:var(--ink)"` : ""}>${esc(n.w)}</text>`;
+      if (word) s += above
+        ? `<text class="wd kw kup ${sylCls(n, st)}" x="${tx.toFixed(1)}" y="${(y(n.m) - bh / 2 - 7).toFixed(1)}">${esc(n.w)}</text>`
+        : `<text class="wd kw ${sylCls(n, st)}" x="${tx.toFixed(1)}" y="${y(n.m).toFixed(1)}" style="${fs < 14 ? `font-size:${fs.toFixed(1)}px;` : ""}${tx + sylW(n.w) * fs / 14 > x0 + w + 2 ? "fill:var(--ink)" : ""}">${esc(n.w)}</text>`;
     }
     // the bouncing ball lands on each syllable as it reaches the line
     const L = notes.filter(n => n.w && n.w !== "_"), tp = n => y(n.m) - bh / 2 - 8;

@@ -79,6 +79,17 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
       }
       check("every carol, every part: exactly two root lines, an octave apart, around most of the part" + bad, ok);
       [singCfg.tune, singCfg.mine] = keep; loadTune(); }
+    { const keep = [singCfg.tune, singCfg.mine, singCfg.tempo]; let ok = true, bad = "";
+      for (const tempo of [0.75, 1]) for (const [k] of VOICE_PARTS) {
+        singCfg.tune = "silent"; singCfg.mine = k; singCfg.tempo = tempo; loadTune();
+        const heads = tune.v.S.filter(n => n.w !== "_").map(n => n.w), mine = tune.v[k].filter(n => n.w !== "_").map(n => n.w);
+        if (mine.join(" ") !== heads.join(" ")) { ok = false; bad += " " + k + " misses words"; }
+        for (let st = 0; st < tune.end; st += 1) { drawLane(st);
+          for (const m of els.lane.innerHTML.matchAll(/<rect class="nb[^"]*" x="([-0-9.]+)"[^>]*>(<text class="wd kw[^"]*" x="([-0-9.]+)")?/g))
+            if (m[3] !== undefined && (+m[3] < +m[1] || +m[3] > +m[1] + 6)) { ok = false; bad += " " + k + "@" + st; } }
+      }
+      check("Silent Night, every part, both tempos: every syllable present and starting on its own bar" + bad, ok);
+      [singCfg.tune, singCfg.mine, singCfg.tempo] = keep; loadTune(); }
     singCfg.view = "words"; drawLane(0); check("an old saved rising-words choice shows karaoke", els.lane.innerHTML.includes('class="ball"')); singCfg.view = "lane";
     // key
     const s0 = tune.v.S[0].m;
