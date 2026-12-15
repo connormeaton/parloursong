@@ -47,6 +47,26 @@
   .masthead h1 { font-family: "Pinyon Script", "EB Garamond", serif; font-weight: 400; font-size: 52px; line-height: 1.05; margin: 0; }
   .masthead p { margin: 2px 0 0; color: var(--soft); font-style: italic; font-size: 18px; }
   .themebtn.corner { position: absolute; top: 12px; right: 12px; }
+  .iconbtn.corner.left { position: absolute; top: 12px; left: 12px; }
+  /* about, in the bottom sheet (as in Sarum Schola) */
+  .about { padding: 0 6px 10px; font-size: 17.5px; line-height: 1.45; }
+  .about p { margin: 0 0 6px; }
+  .about .lead { text-wrap: balance; font-size: 19px; text-align: center; margin: 4px 6px 14px; }
+  .about h4 { font-weight: 500; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 18px 0 8px; }
+  .about ul { list-style: none; margin: 0; padding: 0; }
+  .about li { display: flex; gap: 12px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--rule); }
+  .about li:first-child { border-top: none; }
+  .about li b { flex: none; width: 24px; padding-top: 3px; }
+  .about li svg { width: 20px; height: 20px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .about li svg .f { fill: var(--accent); stroke: none; }
+  .about .credits { font-size: 14.5px; color: var(--soft); line-height: 1.5; }
+  .about .bless { font-family: "Pinyon Script", "EB Garamond", serif; font-size: 34px; color: var(--accent); text-align: center; margin: 18px 0 4px; }
+  .about .bless::before, .about .bless::after { content: ""; display: inline-block; width: 34px; height: 1px; background: var(--faint); vertical-align: middle; margin: 0 12px; }
+  .support { text-align: center; margin: 22px 0 0; padding-top: 18px; border-top: 1px solid var(--faint); }
+  .support p { color: var(--soft); font-size: 16.5px; text-wrap: balance; margin: 0 8px 12px; }
+  .supportbtn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 22px; border-radius: 999px; background: var(--accent);
+                color: var(--card); text-decoration: none; font-size: 18px; letter-spacing: .02em; }
+  .supportbtn:active { transform: scale(.96); }
   .pills { display: inline-flex; gap: 2px; margin-top: 12px; background: var(--card); border: 1px solid var(--faint); border-radius: 999px; padding: 3px;
            box-shadow: 0 2px 8px var(--shadow); }
   .pills button { border: none; background: none; padding: 5px 18px; border-radius: 999px; font-size: 16px; transition: background .15s, color .15s; }
@@ -274,6 +294,7 @@
 <body class="home">
 <div id="homeView">
   <div class="masthead">
+    <button class="iconbtn corner left" onclick="openAbout()" aria-label="About Parlour Song"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button>
     <button class="themebtn corner" onclick="flipTheme()" aria-label="switch light or dark"><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button>
     <svg class="logo" viewBox="0 0 200 200"><circle cx="100" cy="100" r="96" fill="var(--card)" class="lbg"/><path d="M72.8 144.3 A52 52 0 1 1 127.2 144.3" fill="none" stroke="var(--green)" stroke-width="2"/><path d="M69.2 150.3 A59 59 0 1 1 130.8 150.3" fill="none" stroke="var(--green)" stroke-width="2"/><path d="M65.5 156.3 A66 66 0 1 1 134.5 156.3" fill="none" stroke="var(--green)" stroke-width="2"/><path d="M61.8 162.2 A73 73 0 1 1 138.2 162.2" fill="none" stroke="var(--green)" stroke-width="2"/><path d="M58.2 168.2 A80 80 0 1 1 141.8 168.2" fill="none" stroke="var(--green)" stroke-width="2"/><ellipse cx="28.1" cy="73.8" rx="8" ry="5.76" transform="rotate(-22 28.1 73.8)" fill="var(--B)" stroke="var(--B)" stroke-width="0"/><ellipse cx="76.2" cy="34.7" rx="8" ry="5.76" transform="rotate(-22 76.2 34.7)" fill="var(--T)" stroke="var(--T)" stroke-width="0"/><ellipse cx="132.0" cy="44.7" rx="8" ry="5.76" transform="rotate(-22 132.0 44.7)" fill="var(--A)" stroke="var(--A)" stroke-width="0"/><ellipse cx="153.6" cy="85.6" rx="8" ry="5.76" transform="rotate(-22 153.6 85.6)" fill="var(--S)" stroke="var(--S)" stroke-width="0"/><path d="M100 160 C80 142,70 164,100 160Z M100 160 C120 142,130 164,100 160Z" fill="var(--red)"/> <path d="M98 160 L86 185 M102 160 L114 185" stroke="var(--red)" stroke-width="6" stroke-linecap="round"/><circle cx="100" cy="160" r="4.8" fill="color-mix(in srgb, var(--red) 70%, black)"/><circle cx="70.0" cy="152.0" r="3.5" fill="var(--red)"/><circle cx="68.8" cy="150.8" r="1.05" fill="rgba(255,255,255,.55)"/><circle cx="76.0" cy="153.8" r="3.5" fill="var(--red)"/><circle cx="74.7" cy="152.5" r="1.05" fill="rgba(255,255,255,.55)"/><circle cx="72.5" cy="157.6" r="3.5" fill="var(--red)"/><circle cx="71.2" cy="156.4" r="1.05" fill="rgba(255,255,255,.55)"/><circle cx="124.0" cy="152.0" r="3.5" fill="var(--red)"/><circle cx="122.8" cy="150.8" r="1.05" fill="rgba(255,255,255,.55)"/><circle cx="129.9" cy="153.8" r="3.5" fill="var(--red)"/><circle cx="128.7" cy="152.5" r="1.05" fill="rgba(255,255,255,.55)"/><circle cx="126.5" cy="157.6" r="3.5" fill="var(--red)"/><circle cx="125.2" cy="156.4" r="1.05" fill="rgba(255,255,255,.55)"/> <text x="100" y="112" text-anchor="middle" font-family="Cinzel Decorative" font-size="34" fill="var(--accent)">PS</text></svg>
     <h1>Parlour Song</h1>
@@ -339,7 +360,6 @@ let listening = false;   // the microphone: off unless you ask it to check your 
 const saved = JSON.parse(localStorage.getItem(KEY) || "null") || {};
 let singCfg = Object.assign({ voice: "alto", ints: [3, 4, 5, 7, 12], dir: "up", chords: ["maj", "min"], mode: "call", drill: "tune",
                                tune: "silent", tempo: 0.75, sound: "pipe", theme: "auto", hear: { S: true, A: true, T: true, B: true }, mine: null, tuneBest: {} }, saved.sing || {});
-if (!["rose", "silent", "bleak", "auld"].includes(singCfg.tune)) singCfg.tune = "silent";
 singCfg.ints = singCfg.ints.filter(n => [3, 4, 5, 7, 8, 9, 12].includes(n));
 if (!singCfg.ints.length) singCfg.ints = [3, 4, 5, 7, 12];
 let singStats = { right: 0, streak: 0, best: saved.singBest || 0 };
@@ -351,6 +371,7 @@ function applyTheme() {
   const dark = singCfg.theme === "dark" || (singCfg.theme === "auto" && darkQuery.matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? "#26121a" : "#f2ead4";
+  try { if (window.Android && Android.setTheme) Android.setTheme(dark); } catch (e) {}
 }
 function flipTheme() { singCfg.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; save(); applyTheme(); if (pickerOpen() && document.getElementById("themeChips")) openSingSettings(); }
 function setTheme(t) { singCfg.theme = t; save(); applyTheme(); openSingSettings(); }
@@ -796,7 +817,7 @@ function openSingSettings() {
       TEMPOS.map(([v, l]) => chip(singCfg.tempo === v, l, `setSing('tempo',${v})`)).join("") + `</div>`;
     s += `<div class="grp">the music plays through</div><div class="chips">` +
       chip(!singCfg.phones, "the phone's speaker", `setSing('phones',false)`) + chip(!!singCfg.phones, "headphones", `setSing('phones',true)`) + `</div>`;
-    s += `<div class="pronote">Tap a part under the music to sing it: the view, the mix and the tuning needle all switch to it. Hold a part to mute it. Headphones help: then the mic hears only you, and the needle is steadier.</div>` +
+    s += `<div class="pronote">Tap a part under the music to sing it: the view, the mix and the voice ball all switch to it. Hold a part to mute it. Headphones help: then the mic hears only you, and the ball is steadier.</div>` +
       `<div class="credit">Music and words public domain (Mutopia Project). Pipe organ: Bureå Funeral Chapel Gedackt 8', sampled by Lars Palo (CC BY-SA 2.5). Other voices and instruments: Fluid R3 soundfont by Frank Wen (CC BY 3.0).</div>`;
   } else if (singCfg.drill === "int") {
     s += `<div class="grp">intervals</div><div class="chips">` +
@@ -812,7 +833,7 @@ function openSingSettings() {
     chip(singCfg.mode === "drone", "keep the drone · headphones", `setSing('mode','drone')`) + `</div>`;
   s += `<div class="grp">appearance</div><div class="chips" id="themeChips">` +
     [["auto", "match the phone"], ["light", "light"], ["dark", "dark"]].map(([k, n]) => chip(singCfg.theme === k, n, `setTheme('${k}')`)).join("") + `</div>`;
-  document.getElementById("plist").innerHTML = s;
+  document.getElementById("plist").innerHTML = s + supportBlock();
   document.getElementById("sheet").classList.add("open");
 }
 function setSing(k, v) {
@@ -869,6 +890,37 @@ const TUNES = [
     B: "C3:1 F2:3 F3:1 C3:3 F3:1 F3:4 Bb2:4 F2:4 C3:3 A2:1 Bb2:3 C3:1 F2:3",
   } },
 ];
+// ---------- vocal warm-ups: standard patterns, each sung a few times rising a half step, in the same form as a carol ----------
+// so the karaoke lane, your part, the mix and the mic all work the same. steps: [offsets for S A T B, beats, syllable]
+const MN = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+const mName = m => MN[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
+function warmUp(w) {
+  const voices = { S: [], A: [], T: [], B: [] }, words = [];
+  for (let r = 0; r < w.reps; r++) {
+    w.steps.forEach(([off, d, syl]) => {
+      ["S", "A", "T", "B"].forEach((k, i) => voices[k].push(`${mName(w.base[i] + r + (Array.isArray(off) ? off[i] : off))}:${d}`));
+      words.push(syl);
+    });
+    if (w.rest) for (const k in voices) voices[k].push(`r:${w.rest}`);
+  }
+  return { id: w.id, name: w.name, sub: w.sub, about: w.about, warm: true, bpm: w.bpm, meter: w.meter, key: w.key, words: words.join(" "),
+           voices: Object.fromEntries(Object.entries(voices).map(([k, a]) => [k, a.join(" ")])) };
+}
+const WARM_TUNES = [
+  // higher voices in unison, lower voices an octave below
+  warmUp({ id: "fives", name: "Five-note scale", sub: "ma me mi mo mu · up a half step each time", about: "up and down five notes",
+    bpm: 84, meter: [3, 4, 0], key: 10, base: [58, 58, 46, 46], reps: 7, rest: 1,
+    steps: [[0, .5, "ma"], [2, .5, "me"], [4, .5, "mi"], [5, .5, "mo"], [7, .5, "mu"], [5, .5, "mo"], [4, .5, "mi"], [2, .5, "me"], [0, 1.5, "ma"]] }),
+  warmUp({ id: "arp", name: "Arpeggio", sub: "1 3 5 8 on “ah” · up a half step each time", about: "up the chord to the octave and back",
+    bpm: 92, meter: [4, 4, 0], key: 10, base: [58, 58, 46, 46], reps: 5, rest: .5,
+    steps: [[0, 1, "ah"], [4, 1, "_"], [7, 1, "_"], [12, 1, "_"], [7, 1, "_"], [4, 1, "_"], [0, 1.5, "_"]] }),
+  // four parts: I IV I V I, held on "loo" so the group can listen and tune each chord
+  warmUp({ id: "cadence", name: "Chord tuning", sub: "four parts on “loo” · up a half step each time", about: "a group warm-up: I, IV, I, V, I",
+    bpm: 72, meter: [4, 4, 0], key: 9, base: [69, 64, 61, 45], reps: 6, rest: 2,
+    steps: [[[0, 0, 0, 0], 2, "loo"], [[0, 2, 1, 5], 2, "loo"], [[0, 0, 0, 0], 2, "loo"], [[-1, 0, -2, -5], 2, "loo"], [[0, 0, 0, 0], 6, "loo"]] }),
+];
+TUNES.push(...WARM_TUNES);
+if (!TUNES.some(t => t.id === singCfg.tune)) singCfg.tune = "silent";
 // the melody is in the soprano in all four (a tune can set melody: "T" etc. if it's elsewhere)
 const VOICE_PARTS = [["S", "soprano"], ["A", "alto"], ["T", "tenor"], ["B", "bass"]];
 const VCOL = { S: "var(--S)", A: "var(--A)", T: "var(--T)", B: "var(--B)" };   // the part colours come from the light or dark palette
@@ -1049,7 +1101,7 @@ function renderTune() {
   document.getElementById("tuneBtn").innerHTML = `<b>${tune.T.name}</b><span class="caret">▼</span>`;
   document.getElementById("psub").innerHTML = tune.mine
     ? `in ${keyName(tune.key)} · you sing ${partName(tune.mine)}` : `in ${keyName(tune.key)}`;
-  setTitle(`${tune.T.name.replace(/'/g, "’")}<span class="caret">▼</span>`, `${tune.T.sub} · ` + document.getElementById("psub").innerHTML);
+  setTitle(`${tune.T.name.replace(/'/g, "’")}<span class="caret">▼</span>`, (tune.T.warm ? "warm-up · " : `${tune.T.sub} · `) + document.getElementById("psub").innerHTML);
   const playing = tune.start !== null, label = playing ? "stop" : tune.pos > 0.05 ? "from here" : tune.mine ? "sing" : "play";
   const pb = document.getElementById("playBtn");
   pb.innerHTML = (playing ? `<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>`
@@ -1311,10 +1363,11 @@ function drawParts(st) {
 })();
 // the carol menu
 function openTunePicker() {
-  document.getElementById("ptitle").innerHTML = "Carols<i>four-part harmony · pick one to learn</i>";
+  const warm = !!(tune && tune.T.warm);
+  document.getElementById("ptitle").innerHTML = warm ? "Warm-ups<i>sung along, rising a half step at a time</i>" : "Carols<i>four-part harmony · pick one to learn</i>";
   document.getElementById("pback").style.visibility = "hidden";
-  document.getElementById("plist").innerHTML = TUNES.map(t => `<button class="row ${t.id === singCfg.tune ? "on" : ""}" onclick="pickTune('${t.id}')">
-    <span class="rt"><span class="rn">${t.name}</span><span class="rs">${t.sub} · words ${t.poet}</span></span>
+  document.getElementById("plist").innerHTML = TUNES.filter(t => !!t.warm === warm).map(t => `<button class="row ${t.id === singCfg.tune ? "on" : ""}" onclick="pickTune('${t.id}')">
+    <span class="rt"><span class="rn">${t.name}</span><span class="rs">${t.warm ? t.sub : `${t.sub} · words ${t.poet}`}</span></span>
     <span class="chev">${t.id === singCfg.tune ? "✓" : ""}</span></button>`).join("");
   document.getElementById("sheet").classList.add("open");
 }
@@ -1339,9 +1392,47 @@ async function singAgain() {
 }
 
 
+// ---------- about, and a way to support the app ----------
+// Where "Support this app" goes (the same as Sarum Schola's). Leave empty to hide the button.
+const SUPPORT_URL = "https://paypal.me/connormeaton";
+const supportBlock = () => SUPPORT_URL ? `<div class="support"><p>Parlour Song is free. If it’s brought music to your home, please consider a donation.</p>
+  <a class="supportbtn" href="${SUPPORT_URL}" target="_blank" rel="noopener">Support this app</a></div>` : "";
+const ABOUT_ICONS = {
+  play: `<path d="M7 4.5v15l13-7.5z" class="f"/>`,
+  parts: `<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/><circle cx="9" cy="10" r="2" class="f"/>`,
+  mic: `<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>`,
+  view: `<path d="M4 8h13l-3-3M20 16H7l3 3"/>`,
+  set: `<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>`,
+  warm: `<path d="M3 17l4-4 4 3 4-6 6 5"/>`,
+};
+function openAbout() {
+  const li = (k, t) => `<li><b><svg viewBox="0 0 24 24">${ABOUT_ICONS[k]}</svg></b><span>${t}</span></li>`;
+  document.getElementById("ptitle").innerHTML = "About Parlour Song<i>carols in four-part harmony</i>";
+  document.getElementById("pback").style.visibility = "hidden";
+  document.getElementById("plist").innerHTML = `<div class="about">
+    <p class="lead">Round the piano, every voice has its part. Parlour Song teaches you yours, so you can sing the old carols in harmony with the people you love.</p>
+    <h4>How to use it</h4>
+    <ul>
+      ${li("play", "Pick a carol from the songbook and press play. All four parts sing, yours a little louder than the rest, and the words move along with the music.")}
+      ${li("parts", "Tap <i>soprano</i>, <i>alto</i>, <i>tenor</i> or <i>bass</i> under the music to make it your part. Hold one to mute it.")}
+      ${li("mic", "Tap the microphone and sing: the ball shows your voice against your part. Headphones help it hear only you.")}
+      ${li("view", "<i>Karaoke</i> changes the view: karaoke, shape notes, notation, or all four parts at once.")}
+      ${li("set", "The button beside play sets your part, the key, the sound and the speed.")}
+      ${li("warm", "Warm up first: a five-note scale, an arpeggio and chord tuning, each rising a half step at a time. Intervals and chord tones train your ear.")}
+    </ul>
+    <h4>Singing in harmony</h4>
+    <p>Most carols are set in four parts: soprano and alto for higher voices, tenor and bass for lower ones. The tune is usually on top, and the other three weave the harmony beneath it. Learn one part well enough to hold it while others sing theirs, and the room fills with music.</p>
+    <h4>With thanks</h4>
+    <p class="credits">The carols are in the public domain, from the Mutopia Project. Pipe organ: the Bureå Funeral Chapel Gedackt, sampled by Lars Palo (CC BY-SA 2.5). Other voices and instruments: Fluid R3, Frank Wen (CC BY 3.0). Fonts: EB Garamond, Cinzel Decorative and Pinyon Script (SIL Open Font License).</p>
+    ${supportBlock()}
+    <p class="bless">Merry Christmas</p>
+  </div>`;
+  document.getElementById("sheet").classList.add("open");
+}
+
 // ---------- home and the songbook ----------
 const PLAY_ICON = `<svg viewBox="0 0 24 24"><path d="M6 3.5v17l15-8.5z"/></svg>`;
-const WARMUPS = [["int", "Intervals", "hear a note, then sing the 3rd, 5th or octave"], ["chord", "Chord tones", "root, third and fifth, one at a time"]];
+const WARMUPS = [["int", "Intervals", "ear training: hear a note, sing the 3rd, 5th or octave"], ["chord", "Chord tones", "ear training: root, third and fifth, one at a time"]];
 let book = singCfg.drill === "tune" ? "carols" : "warm";
 function setTitle(name, sub) { document.getElementById("ttlName").innerHTML = name; document.getElementById("ttlSub").innerHTML = sub; }
 function showBook(b) {
@@ -1351,11 +1442,12 @@ function showBook(b) {
   document.getElementById("bookHead").textContent = b === "carols" ? "The songbook" : "Warm-ups";
   const bests = singCfg.tuneBest || {};
   document.getElementById("bookList").innerHTML = b === "carols"
-    ? TUNES.map(t => {
+    ? TUNES.filter(t => !t.warm).map(t => {
         const best = Math.max(-1, ...Object.keys(bests).filter(k => k.startsWith(t.id + ":")).map(k => bests[k]));
         return `<button class="${singCfg.drill === "tune" && t.id === singCfg.tune ? "now" : ""}" onclick="openCarol('${t.id}')">
           <span class="nm">${t.name.replace(/'/g, "’")}<small>${t.sub} · words ${t.poet}</small></span>${best >= 0 ? `<span class="best">best ${best}%</span>` : ""}<span class="go">${PLAY_ICON}</span></button>`; }).join("")
-    : WARMUPS.map(([d, n, sub]) => `<button class="${singCfg.drill === d ? "now" : ""}" onclick="openWarmup('${d}')"><span class="nm">${n}<small>${sub}</small></span><span class="go">${PLAY_ICON}</span></button>`).join("");
+    : WARM_TUNES.map(t => `<button class="${singCfg.drill === "tune" && t.id === singCfg.tune ? "now" : ""}" onclick="openCarol('${t.id}')"><span class="nm">${t.name}<small>${t.about}</small></span><span class="go">${PLAY_ICON}</span></button>`).join("")
+      + WARMUPS.map(([d, n, sub]) => `<button class="${singCfg.drill === d ? "now" : ""}" onclick="openWarmup('${d}')"><span class="nm">${n}<small>${sub}</small></span><span class="go">${PLAY_ICON}</span></button>`).join("");
 }
 function leaveHome() { document.body.classList.remove("home"); }
 function openCarol(id) { leaveHome(); singCfg.tune = id; if (singCfg.drill === "tune") { save(); newExercise(); } else setDrill("tune"); }

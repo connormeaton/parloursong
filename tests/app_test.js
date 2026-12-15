@@ -46,7 +46,14 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
 (async () => {
   navigator.mediaDevices = { getUserMedia: () => new Promise(() => {}) };   // mic prompt left open: no live audio in these checks
   peek(`
-    check("only the four carols", TUNES.map(T => T.id).join() === "rose,silent,bleak,auld");
+    check("the four carols, then the three warm-ups", TUNES.map(T => T.id).join() === "rose,silent,bleak,auld,fives,arp,cadence" && WARM_TUNES.every(T => T.warm));
+    check("five-note scale: ma me mi mo mu on 1 2 3 4 5 4 3 2 1, then up a half step", (() => { const S = parseTune(WARM_TUNES[0].voices.S), w = WARM_TUNES[0].words.split(" ");
+      return S.slice(0, 9).map(n => n.m - S[0].m).join() === "0,2,4,5,7,5,4,2,0" && S[9].m === S[0].m + 1 && w.slice(0, 5).join(" ") === "ma me mi mo mu"; })());
+    check("warm-ups: lower voices an octave below the higher", ["fives", "arp"].every(id => { const T = TUNES.find(t => t.id === id); return parseTune(T.voices.T).every((n, i) => n.m === parseTune(T.voices.S)[i].m - 12); }));
+    check("chord tuning: I IV I V I in four parts", (() => { const v = ["S","A","T","B"].map(k => parseTune(WARM_TUNES[2].voices[k]).slice(0, 5).map(n => n.m % 12));
+      const chord = i => new Set(v.map(p => p[i])), I = new Set([9, 1, 4]), IV = new Set([2, 6, 9]), V = new Set([4, 8, 11]);
+      const same = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
+      return same(chord(0), I) && same(chord(1), IV) && same(chord(2), I) && same(chord(3), V) && same(chord(4), I) && v[3].join() === "9,2,9,4,9"; })());
     check("every carol has four voices of equal length", TUNES.every(T => { const L = ["S","A","T","B"].map(k => parseTune(T.voices[k]).reduce((a, n) => Math.max(a, n.t + n.d), 0)); return L.every(x => x === L[0]); }));
     check("every carol has one syllable (or a hold) per soprano note", TUNES.every(T => T.words.split(" ").length === parseTune(T.voices.S).length && T.words.split(" ")[0] !== "_"));
     check("Lo, How a Rose soprano starts C C C D C C A B♭ A G F", parseTune(TUNES[0].voices.S).slice(0, 11).map(n => tpc(n.m)).join(" ") === "C C C D C C A B♭ A G F");
@@ -239,7 +246,7 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     stopTune();
     // home: the songbook, the warm-ups, and the way back
     goHome(); check("home shows the songbook: every carol, the open one marked", document.body.classList.contains("home")
-      && TUNES.every(t => els.bookList.innerHTML.includes("openCarol('" + t.id + "')")) && els.bookHead.textContent === "The songbook"
+      && TUNES.every(t => els.bookList.innerHTML.includes("openCarol('" + t.id + "')") === !t.warm) && els.bookHead.textContent === "The songbook"
       && els.pillCarols.classList.contains("on") && (els.bookList.innerHTML.match(/class="now"/g) || []).length === 1);
     showBook("warm"); check("Warm-ups lists Intervals and Chord tones", els.bookList.innerHTML.includes("openWarmup('int')") && els.bookList.innerHTML.includes("openWarmup('chord')") && els.pillWarm.classList.contains("on"));
     openCarol("bleak"); check("opening a carol leaves home and loads it, title in the top bar", !document.body.classList.contains("home") && tune && tune.T.id === "bleak"
@@ -248,7 +255,11 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     check("back again goes home", handleBack() && document.body.classList.contains("home"));
     check("back at home leaves the app", handleBack() === false);
     openWarmup("int"); check("opening a warm-up starts it", !document.body.classList.contains("home") && ex && ex.kind === "int" && els.ttlName.innerHTML === "Intervals");
-    goHome(); check("home remembers the warm-up was last", els.bookHead.textContent === "Warm-ups" && els.bookList.innerHTML.split("openWarmup").length === 3 && els.bookList.innerHTML.indexOf("now") < els.bookList.innerHTML.indexOf("chord"));
+    goHome(); check("home remembers the warm-up was last", els.bookHead.textContent === "Warm-ups" && els.bookList.innerHTML.split("openWarmup").length === 3 && els.bookList.innerHTML.split("openCarol").length === 4 && els.bookList.innerHTML.indexOf("now") < els.bookList.innerHTML.indexOf("openWarmup('chord')"));
+    openCarol("arp"); check("a sung warm-up opens like a carol, titled as a warm-up", tune.T.id === "arp" && els.ttlSub.innerHTML.startsWith("warm-up") && tune.sung.length === 35);
+    openTunePicker(); check("its picker lists only the warm-ups", els.plist.innerHTML.includes("pickTune('cadence')") && !els.plist.innerHTML.includes("pickTune('silent')")); closePicker();
+    openAbout(); check("about: how to use it, credits and the support link", els.plist.innerHTML.includes("How to use it") && els.plist.innerHTML.includes("Mutopia") && els.plist.innerHTML.includes('href="https://paypal.me/connormeaton"') && els.sheet.classList.contains("open")); closePicker();
+    openSingSettings(); check("settings ends with the support link", els.plist.innerHTML.includes("Support this app")); closePicker();
     openCarol("silent"); check("opening a carol from warm-ups switches to carols", singCfg.drill === "tune" && tune.T.id === "silent");
   `);
   process.exit(failures ? 1 : 0);

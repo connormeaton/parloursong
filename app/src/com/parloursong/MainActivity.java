@@ -2,13 +2,17 @@ package com.parloursong;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -19,23 +23,46 @@ public class MainActivity extends Activity {
     private WebView web;
     private PermissionRequest pendingMic;   // the page's mic request, waiting on the Android permission dialog
 
+    public class Bridge {
+        // the status and navigation bars follow the page's light or dark theme
+        @JavascriptInterface
+        public void setTheme(final boolean dark) { runOnUiThread(() -> bars(dark)); }
+    }
+
+    void bars(boolean dark) {
+        Window w = getWindow();
+        int c = Color.parseColor(dark ? "#26121A" : "#F2EAD4");
+        w.setStatusBarColor(c);
+        w.setNavigationBarColor(c);
+        if (web != null) web.setBackgroundColor(c);
+        int flags = 0;
+        if (!dark) {
+            flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        }
+        w.getDecorView().setSystemUiVisibility(flags);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        Window w = getWindow();
-        int paper = Color.parseColor("#F5ECDC");
-        w.setStatusBarColor(paper);
-        w.setNavigationBarColor(paper);
-        int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-        if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-        w.getDecorView().setSystemUiVisibility(flags);
         web = new WebView(this);
-        web.setBackgroundColor(paper);
+        bars(false);                                  // light until the page says otherwise
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        web.setWebViewClient(new WebViewClient());
+        web.addJavascriptInterface(new Bridge(), "Android");
+        web.setWebViewClient(new WebViewClient() {
+            // links out of the app (the support page) open in the phone's browser
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if ("file".equals(u.getScheme())) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
+                return true;
+            }
+        });
         web.setWebChromeClient(new WebChromeClient() {
             // The page asks for the microphone (checking your singing): grant it once Android permission is in place
             @Override
