@@ -46,7 +46,7 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
 (async () => {
   navigator.mediaDevices = { getUserMedia: () => new Promise(() => {}) };   // mic prompt left open: no live audio in these checks
   peek(`
-    check("warm-ups: the scale and arpeggio are one part at a time; chord tuning keeps the others softly beneath", WARM_TUNES[0].solo && WARM_TUNES[1].solo && !WARM_TUNES[2].solo);
+    check("warm-ups: one line for everyone — the scale and arpeggio in two octaves, chord tuning a held line over the chords", WARM_TUNES.every(t => t.line && t.play.includes(t.line)) && WARM_TUNES[0].play.length === 2 && WARM_TUNES[2].play.length === 1);
     check("the four carols, then the three warm-ups", TUNES.map(T => T.id).join() === "rose,silent,bleak,auld,fives,arp,cadence" && WARM_TUNES.every(T => T.warm));
     check("five-note scale: ma me mi mo mu on 1 2 3 4 5 4 3 2 1, then up a half step", (() => { const S = parseTune(WARM_TUNES[0].voices.S), w = WARM_TUNES[0].words.split(" ");
       return S.slice(0, 9).map(n => n.m - S[0].m).join() === "0,2,4,5,7,5,4,2,0" && S[9].m === S[0].m + 1 && w.slice(0, 5).join(" ") === "ma me mi mo mu"; })());
@@ -294,13 +294,15 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     { singCfg.view = "parts"; singCfg.mine = "listen"; openCarol("arp");
       const nbFill = () => [...new Set((els.lane.innerHTML.match(/class="nb[^>]*/g) || []).map(r => r.split('fill="')[1].split('"')[0]))].join();
       check("warm-up: karaoke only, whatever view the carols use; no view button", curView() === "lane" && els.viewBtn.style.display === "none" && els.lane.innerHTML.includes('class="nb'));
-      check("warm-up: always a part to sing (never 'just listen'), only that part drawn", !!tune.mine && !els.lane.innerHTML.includes('class="ob') && nbFill() === VCOL[tune.mine]);
-      startTune(); warmChoose("B");
-      check("warm-up: tapping bass makes it your part, shown alone and the only one sounding", tune.mine === "B" && nbFill() === "var(--B)" && tuneGains.B.gain.value > 0 && ["S","A","T"].every(k => tuneGains[k].gain.value === 0)
-        && els.voices.innerHTML.split('vchip on').length === 2);
-      warmChoose("B"); check("…tapping it again keeps it (one part at a time, nothing muted)", tune.mine === "B" && tuneGains.B.gain.value > 0);
-      stopTune(); openSingSettings(); check("warm-up settings: no 'just listen', no view choice", !els.plist.innerHTML.includes("just listen") && !els.plist.innerHTML.includes("show the music as")); closePicker();
-      openCarol("cadence"); startTune(); check("chord tuning: your part loudest, the other three softly beneath to tune against", ["S","A","T","B"].filter(k => k !== tune.mine).every(k => tuneGains[k].gain.value > 0 && tuneGains[k].gain.value < tuneGains[tune.mine].gain.value));
+      check("warm-up: one line drawn, no part buttons", tune.mine === "A" && !els.lane.innerHTML.includes('class="ob') && nbFill() === "var(--A)" && els.voices.innerHTML === "" && els.voices.style.display === "none");
+      check("warm-up: whatever your part is for carols", (singCfg.mine = "B", loadTune(), tune.mine === "A"));
+      singCfg.sound = "piano"; startTune();
+      check("warm-up: always the pipe organ, whatever the carols use", snd() === SOUNDS.pipe && singCfg.sound === "piano");
+      check("warm-up: the line in two octaves (higher and lower voices), nothing doubled in unison", tuneGains.A.gain.value > 0 && tuneGains.T.gain.value >= tuneGains.A.gain.value && tuneGains.S.gain.value === 0 && tuneGains.B.gain.value === 0);
+      stopTune(); openSingSettings(); check("warm-up settings: key and tempo; no parts, view or sound", !els.plist.innerHTML.includes("your part") && !els.plist.innerHTML.includes("show the music as") && !els.plist.innerHTML.includes("Pipe organ</button>") && els.plist.innerHTML.includes("tempo")); closePicker();
+      check("warm-up: the settings button shows key and tempo, no part", !/Alto|Bass|Listen/.test(els.setBtn.innerHTML));
+      openCarol("cadence"); startTune(); check("chord tuning: everyone's line loudest, the chords softly beneath", tune.mine === "S" && ["A","T","B"].every(k => tuneGains[k].gain.value > 0 && tuneGains[k].gain.value < tuneGains.S.gain.value));
+      stopTune(); openCarol("silent"); check("back in a carol: your own sound and part again", snd() === SOUNDS.piano && tune.mine === "B"); singCfg.sound = "pipe";
       stopTune(); singCfg.view = "lane"; singCfg.mine = "A"; openCarol("arp"); }
     openTunePicker(); check("its picker lists only the warm-ups", els.plist.innerHTML.includes("pickTune('cadence')") && !els.plist.innerHTML.includes("pickTune('silent')")); closePicker();
     openAbout(); check("about: how to use it, credits and the support link", els.plist.innerHTML.includes("How to use it") && els.plist.innerHTML.includes("Mutopia") && els.plist.innerHTML.includes('href="https://paypal.me/connormeaton"') && els.sheet.classList.contains("open")); closePicker();
