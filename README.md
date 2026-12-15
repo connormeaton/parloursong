@@ -20,3 +20,7 @@ The pipe organ (the default sound) is the Gedackt 8' of the Bureå Funeral Chape
 Web: https://eatonconnor.com/parloursong/ · Android: [ParlourSong.apk](ParlourSong.apk)
 
 Build: `./app/build.sh` · Test: `node tests/app_test.js` · Publish to the site: `./publish_web.sh`
+
+More tests, before a release:
+- `PLAYWRIGHT=/path/to/node_modules/playwright node tests/platforms_test.js` drives the real page in Chromium (Android), WebKit (iPhone/iPad) and Firefox on phone and tablet sizes, light and dark, over http and file://. It needs Playwright and its browsers: `npm i playwright && npx playwright install webkit firefox`.
+- `DEBUG=1 ./app/build.sh && node tests/android_test.mjs` installs a debuggable test copy on a running emulator (or a phone with USB debugging) and taps through it. The release APK can't be inspected this way.

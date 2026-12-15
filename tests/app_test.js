@@ -46,6 +46,7 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
 (async () => {
   navigator.mediaDevices = { getUserMedia: () => new Promise(() => {}) };   // mic prompt left open: no live audio in these checks
   peek(`
+    check("warm-ups that double parts play softer, to match a carol", WARM_TUNES[0].level < 1 && WARM_TUNES[1].level < 1 && !WARM_TUNES[2].level);
     check("the four carols, then the three warm-ups", TUNES.map(T => T.id).join() === "rose,silent,bleak,auld,fives,arp,cadence" && WARM_TUNES.every(T => T.warm));
     check("five-note scale: ma me mi mo mu on 1 2 3 4 5 4 3 2 1, then up a half step", (() => { const S = parseTune(WARM_TUNES[0].voices.S), w = WARM_TUNES[0].words.split(" ");
       return S.slice(0, 9).map(n => n.m - S[0].m).join() === "0,2,4,5,7,5,4,2,0" && S[9].m === S[0].m + 1 && w.slice(0, 5).join(" ") === "ma me mi mo mu"; })());
@@ -70,7 +71,13 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     { singCfg.mine = "T"; loadTune(); toggleVoice("A"); toggleVoice("B");
       const yOf = cls => (els.lane.innerHTML.match(new RegExp('class="' + cls + '[^>]*', "g")) || []).map(r => +r.split(' y="')[1].split('"')[0]);
       check("singing tenor with soprano on: tenor stays your part, soprano shows above it, faint", tune.mine === "T" && nbFill() === "var(--T)" && obFill() === "var(--S)" && Math.min(...yOf("ob")) < Math.min(...yOf("nb")));
-      toggleVoice("A"); toggleVoice("B"); singCfg.mine = null; loadTune(); }
+      toggleVoice("A"); toggleVoice("B");
+      // with all four on, your part still fills most of the view (it's capped near two octaves, not stretched to fit the bass and soprano)
+      const hOf = () => { const r = els.lane.innerHTML.match(/class="nb[^>]*/g) || []; return +r[0].split('height="')[1].split('"')[0]; };
+      ["S", "A", "B"].forEach(k => { if (singCfg.hear[k]) toggleVoice(k); }); const alone = hOf();
+      ["S", "A", "B"].forEach(k => toggleVoice(k)); const all = hOf();
+      check("all four parts on: your bars keep most of their size (the view is capped, not stretched to fit every part)", all >= 0.7 * alone);
+      singCfg.mine = null; loadTune(); }
     check("your part defaults from your voice: alto", tune.mine === "A" && els.psub.innerHTML.includes("alto") && els.voices.innerHTML.includes("mine"));
     openTunePicker(); check("carol menu lists the four, with poets, and a tick on the current one", ["Lo, How a Rose", "Silent Night", "Bleak Midwinter", "Auld Lang Syne", "Rossetti"].every(n => els.plist.innerHTML.includes(n)) && (els.plist.innerHTML.match(/✓/g) || []).length === 1);
     pickTune("silent"); check("picking a carol loads it", tune.T.id === "silent" && els.tuneBtn.innerHTML.includes("Silent Night") && !els.sheet.classList.contains("open"));
@@ -146,9 +153,17 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     choosePart("T"); check("and again brings it back", singCfg.hear.T && tuneGains.T.gain.value > 1);
     choosePart("A");
     toggleVoice("B"); check("muting bass while playing turns its volume to 0", tuneGains.B.gain.value === 0);
-    toggleVoice("B"); check("and back on, softer than your part", tuneGains.B.gain.value === OTHER_LEVEL);
-    check("your part (alto) plays louder than the others", tuneGains.A.gain.value > tuneGains.S.gain.value && tuneGains.A.gain.value <= 1.5 && tuneGains.S.gain.value === OTHER_LEVEL);
-    setSing("mine", "T"); check("choosing tenor in Settings mid-song: switches without stopping", tune.start !== null && tune.mine === "T" && tuneGains.T.gain.value === MINE_BOOST && tuneGains.A.gain.value === OTHER_LEVEL); closePicker();
+    toggleVoice("B"); check("and back on, softer than your part", tuneGains.B.gain.value > 0 && tuneGains.B.gain.value < tuneGains.A.gain.value);
+    check("your part (alto) plays about 8 dB above the others", Math.abs(20 * Math.log10(tuneGains.A.gain.value / tuneGains.S.gain.value) - 8.1) < 0.2);
+    check("on the speaker, tenor and bass get a measured lift", tuneGains.T.gain.value > tuneGains.S.gain.value && tuneGains.B.gain.value > tuneGains.T.gain.value);
+    { const pw = () => ["S","A","T","B"].reduce((a, k) => a + tuneGains[k].gain.value ** 2, 0), all = pw();
+      toggleVoice("S"); toggleVoice("T"); toggleVoice("B"); const alone = pw();
+      check("turning parts off keeps the whole about as loud", Math.abs(10 * Math.log10(alone / all)) < 1.5 && tuneGains.A.gain.value > 1.4);
+      toggleVoice("S"); toggleVoice("T"); toggleVoice("B"); }
+    { const a = tuneGains.A.gain.value; listening = true; setMix(); const d = tuneGains.A.gain.value; listening = false; setMix();
+      check("while the mic listens on the speaker, the music steps back about 5 dB", Math.abs(20 * Math.log10(d / a) + 5) < 0.3 && tuneGains.A.gain.value === a);
+      singCfg.phones = true; listening = true; setMix(); check("with headphones it doesn't need to", tuneGains.A.gain.value > d * 1.5); listening = false; singCfg.phones = false; setMix(); }
+    setSing("mine", "T"); check("choosing tenor in Settings mid-song: switches without stopping", tune.start !== null && tune.mine === "T" && tuneGains.T.gain.value > tuneGains.A.gain.value * 2); closePicker();
     setSing("mine", "A"); closePicker();
     const at = st => tune.sung.find(n => st >= n.t && st < n.t + n.d);
     tuneStep(-1.5, null); check("no count-in text", els.sstatus.innerHTML === "");
@@ -177,6 +192,13 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
         return 0.02 * (Math.sin(ph) + 0.5 * Math.sin(2 * ph) + 0.3 * Math.sin(3 * ph)) + 0.006 * (Math.random() - 0.5); });
       const p = detectPitch(wob, SR, 100, 600, 0.003);
       check("quiet wobbly voice (after echo cancelling) is still heard", p && Math.abs(1200 * Math.log2(p.freq / f0)) < 60); }
+    { // your voice, quiet after echo cancelling, on A3, with what is left of two other parts a 3rd and a 6th above it:
+      // the search around your note still finds you
+      const tone = (f, a) => i => a * (Math.sin(2 * Math.PI * f * i / SR) + 0.4 * Math.sin(4 * Math.PI * f * i / SR) + 0.2 * Math.sin(6 * Math.PI * f * i / SR));
+      const me = tone(220, 0.006), o1 = tone(277.18, 0.0025), o2 = tone(369.99, 0.0025);
+      const mixd = Float32Array.from({ length: 4096 }, (_, i) => me(i) + o1(i) + o2(i) + 0.002 * (Math.random() - 0.5));
+      let p = null; for (const o of [0, -12, 12]) { p = detectPitch(mixd, SR, midiF(57 + o - 7), midiF(57 + o + 7), 0.0012, 0.5); if (p) break; }
+      check("your quiet voice is found among the other parts", p && Math.abs(1200 * Math.log2(p.freq / 220)) < 50); }
     check("speaker by default: echo cancelling on for carols", wantEcho());
     singCfg.phones = true; check("headphones: echo cancelling off (cleaner voice)", !wantEcho()); singCfg.phones = false;
     tuneStep(3.2, midiF(at(3.2).m - 3)); check("three notes low: still no words", els.sstatus.innerHTML === "" && tune.cents < -250);

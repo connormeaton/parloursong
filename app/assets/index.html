@@ -369,8 +369,11 @@ function save() { localStorage.setItem(KEY, JSON.stringify({ sing: singCfg, sing
 
 // ---------- light and dark: "auto" follows the phone's own setting; the sun/moon button or Settings › Appearance choose ----------
 const darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : { matches: false };
+// in the Android app, ask the phone itself (its WebView only knows the app's fixed theme)
+const phoneDark = () => { try { if (window.Android && Android.isNight) return Android.isNight(); } catch (e) {} return darkQuery.matches; };
+function phoneDarkChanged() { if (singCfg.theme === "auto") applyTheme(); }
 function applyTheme() {
-  const dark = singCfg.theme === "dark" || (singCfg.theme === "auto" && darkQuery.matches);
+  const dark = singCfg.theme === "dark" || (singCfg.theme === "auto" && phoneDark());
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? "#26121a" : "#f2ead4";
   try { if (window.Android && Android.setTheme) Android.setTheme(dark); } catch (e) {}
@@ -469,13 +472,40 @@ function samplesFor(key) {
 const soundReady = () => ready[snd().file] && (!snd().under || ready.reed_organ);
 function loadSound(k) { const s = SOUNDS[k] || SOUNDS.oohs; return Promise.all([samplesFor(k), s.under ? samplesFor("harmonium") : null]); }
 function warmSound() { try { loadSound(singCfg.sound).catch(() => {}); } catch (e) {} }
-const OFFSET = .3, XF = .3;                        // start past the recording's uneven first moments; loop cross-fade
-// same loudness for every recording (a piano is measured on its strike), then a seamless loop for held sounds
+const OFFSET = .3, XF = .3, OCT4 = .5, OCT4_TOP = 62;                        // start past the recording's uneven first moments; loop cross-fade
+// every recording levelled to sound equally loud *through a phone*: weighted the way the ear hears (more presence,
+// K-weighting) and the way a small speaker plays (little below a couple of hundred Hz). Measured on raw energy instead,
+// a low pipe note came out 20 dB quieter than a middle one, so the bass part all but vanished. Low notes are lifted
+// at most +12 dB so headphones don't turn boomy. A piano is measured on its strike. Then a seamless loop for held sounds.
+function biquad(x, sr, type, f0, q, gainDb = 0) {
+  const w = 2 * Math.PI * f0 / sr, cw = Math.cos(w), al = Math.sin(w) / (2 * q), A = Math.pow(10, gainDb / 40);
+  let b0, b1, b2, a0, a1, a2;
+  if (type === "hp") { b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = b0; a0 = 1 + al; a1 = -2 * cw; a2 = 1 - al; }
+  else { const sq = 2 * Math.sqrt(A) * al;                     // high shelf
+    b0 = A * ((A + 1) + (A - 1) * cw + sq); b1 = -2 * A * ((A - 1) + (A + 1) * cw); b2 = A * ((A + 1) + (A - 1) * cw - sq);
+    a0 = (A + 1) - (A - 1) * cw + sq; a1 = 2 * ((A - 1) - (A + 1) * cw); a2 = (A + 1) - (A - 1) * cw - sq; }
+  const y = new Float32Array(x.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++) { const v = (b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; }
+  return y;
+}
+const LIFT_MAX = 12, CUT_MAX = 8, PHONE_TARGET = .02;
+function phoneRms(buf, a, b, hpHz) {
+  let q = 0, n = 0;
+  for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+    const raw = buf.getChannelData(ch).subarray(Math.max(0, a - 4096), b);   // a little lead-in lets the filters settle
+    const y = biquad(biquad(raw, buf.sampleRate, "hp", hpHz, .707), buf.sampleRate, "shelf", 1500, .707, 4);
+    for (let i = Math.min(4096, a); i < y.length; i++) { q += y[i] * y[i]; n++; }
+  }
+  return Math.sqrt(q / Math.max(n, 1));
+}
 function prepare(buf, struck) {
-  const r = buf.sampleRate, a = Math.round((struck ? .02 : .5) * r), b = Math.round((struck ? .6 : buf.duration - .2) * r);
+  const r = buf.sampleRate, a = Math.round((struck ? .02 : .5) * r), b = Math.round((struck ? .35 : buf.duration - .2) * r);
   let q = 0, n = 0;
   for (let ch = 0; ch < buf.numberOfChannels; ch++) { const d = buf.getChannelData(ch); for (let i = a; i < b; i++) { q += d[i] * d[i]; n++; } }
-  const k = .026 / Math.max(Math.sqrt(q / n), 1e-4);
+  const k = .026 / Math.max(Math.sqrt(q / n), 1e-5);                       // equal raw energy first
+  // then two levels, used at play time: through the phone's speaker (little below ~200 Hz) or through headphones (the full range)
+  const lift = hz => Math.pow(10, Math.max(-CUT_MAX, Math.min(LIFT_MAX, 20 * Math.log10(PHONE_TARGET / Math.max(phoneRms(buf, a, b, hz) * k, 1e-6)))) / 20);
+  buf.gSpeaker = lift(200); buf.gPhones = lift(40);
   for (let ch = 0; ch < buf.numberOfChannels; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] *= k; }
   if (struck) return buf;
   const s = Math.round((OFFSET + XF) * r), e = Math.round((buf.duration - .15) * r), x = Math.round(XF * r);
@@ -492,7 +522,8 @@ function prepare(buf, struck) {
 function sampleNote(set, m, t, dur, g, dest, leg = {}, s = snd(), under = false) {
   const c = ctx, keys = Object.keys(set).map(Number);
   const k = keys.reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a);
-  const src = c.createBufferSource(), out = c.createGain(), lvl = g * s.gain, rate = Math.pow(2, (m - k - set[k].tune) / 12);
+  const src = c.createBufferSource(), out = c.createGain(), rate = Math.pow(2, (m - k - set[k].tune) / 12);
+  const lvl = g * s.gain * ((singCfg.phones ? set[k].gPhones : set[k].gSpeaker) || 1);
   src.buffer = set[k]; src.playbackRate.value = rate;
   if (!s.struck) { src.loop = true; src.loopStart = set[k].loopFrom; src.loopEnd = set[k].loopTo; }
   const t0 = s.struck ? t : t - (leg.in ? .07 : .05);
@@ -510,13 +541,16 @@ function sampleNote(set, m, t, dur, g, dest, leg = {}, s = snd(), under = false)
     out.gain.setTargetAtTime(0, end, rel); src.stop(end + 7 * rel + .02);
   }
   singSounds.push({ osc: src, out });
+  // on the phone's speaker a low organ note is mostly below what it can play: as an organist adds a 4' stop to make a bass
+  // line speak, a soft octave above sounds with the low notes, fading out by middle C
+  if (s.organ && !under && !singCfg.phones && m < OCT4_TOP) sampleNote(set, m + 12, t, dur, g * OCT4 * Math.min(1, (OCT4_TOP - m) / 12), dest, leg, s, true);
   if (s.under && !under && ready.reed_organ)                              // the harmonium underneath
     sampleNote(ready.reed_organ, m, t, dur, g * s.under, dest, leg, SOUNDS.harmonium, true);
 }
 function session(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {} }  // iPhone audio mode
 
 // ---------- pitch detection (YIN): find the repeating period in a slice of microphone audio ----------
-function detectPitch(buf, sampleRate, minF = 50, maxF = 1500, minRms = 0.008) {
+function detectPitch(buf, sampleRate, minF = 50, maxF = 1500, minRms = 0.008, loose = 0.35) {
   let rms = 0;
   for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
   rms = Math.sqrt(rms / buf.length);
@@ -539,10 +573,10 @@ function detectPitch(buf, sampleRate, minF = 50, maxF = 1500, minRms = 0.008) {
   }
   if (tau < 0) {                                                  // no clean dip: a wobbly voice often still has a clear best one
     let best = tauMin; for (let t = tauMin; t <= tauMax; t++) if (c[t] < c[best]) best = t;
-    if (c[best] > 0.35) return null;                              // no clear pitch (noise, chords)
+    if (c[best] > loose) return null;                             // no clear pitch (noise, chords)
     tau = best;
   }
-  if (tau < 1) return null;
+  if (tau < 1 || tau <= tauMin || tau >= tauMax) return null;    // pinned to the edge of the search: the real period lies outside it
   // parabolic interpolation for sub-sample accuracy
   const s0 = c[tau - 1], s1 = c[tau], s2 = tau + 1 <= tauMax ? c[tau + 1] : s1;
   const den = s0 - 2 * s1 + s2;
@@ -573,6 +607,11 @@ async function startListen() {
   recent = []; quietSince = performance.now();
   loop();
 }
+// the note of your part being sung now, or coming next
+function targetNote() {
+  const st = tune.st, n = tune.sung.find(x => st >= x.t - 0.15 && st < x.t + x.d) || tune.sung.find(x => x.t > st);
+  return n ? n.m : null;
+}
 function stopListen() {
   if (frame) cancelAnimationFrame(frame); frame = null;
   if (micSrc) micSrc.disconnect(); micSrc = null; analyser = null;
@@ -583,8 +622,12 @@ function loop() {
   analyser.getFloatTimeDomainData(buf);
   // carols: only look in your part's range (an octave either side), and accept a quieter voice —
   // the phone's echo cancelling turns everything down while the music plays
-  const rng = singCfg.drill === "tune" && tune && tune.mine ? [midiF(tune.mlo - 13), midiF(tune.mhi + 13), 0.0018] : [60, 1500, 0.008];
-  const p = detectPitch(buf, ctx.sampleRate, ...rng);
+  // while a carol plays, look right around the note you should be on (and an octave either side, for a voice singing a
+  // part out of its octave): with other parts sounding too, a narrow search finds your voice where a wide one gets lost
+  let p = null;
+  const tgt = singCfg.drill === "tune" && tune && tune.mine && tune.start !== null ? targetNote() : null;
+  if (tgt !== null) for (const o of [0, -12, 12]) { p = detectPitch(buf, ctx.sampleRate, midiF(tgt + o - 7), midiF(tgt + o + 7), 0.0012, 0.5); if (p) break; }
+  else p = detectPitch(buf, ctx.sampleRate, ...(singCfg.drill === "tune" && tune && tune.mine ? [midiF(tune.mlo - 13), midiF(tune.mhi + 13), 0.0018] : [60, 1500, 0.008]));
   const now = performance.now();
   if (p) {
     recent.push(p.freq); if (recent.length > 5) recent.shift();
@@ -909,16 +952,16 @@ function warmUp(w) {
     });
     if (w.rest) for (const k in voices) voices[k].push(`r:${w.rest}`);
   }
-  return { id: w.id, name: w.name, sub: w.sub, about: w.about, warm: true, bpm: w.bpm, meter: w.meter, key: w.key, words: words.join(" "),
+  return { id: w.id, name: w.name, sub: w.sub, about: w.about, warm: true, level: w.level, bpm: w.bpm, meter: w.meter, key: w.key, words: words.join(" "),
            voices: Object.fromEntries(Object.entries(voices).map(([k, a]) => [k, a.join(" ")])) };
 }
 const WARM_TUNES = [
   // higher voices in unison, lower voices an octave below
   warmUp({ id: "fives", name: "Five-note scale", sub: "ma me mi mo mu · up a half step each time", about: "up and down five notes",
-    bpm: 84, meter: [3, 4, 0], key: 10, base: [58, 58, 46, 46], reps: 7, rest: 1,
+    bpm: 84, meter: [3, 4, 0], key: 10, base: [58, 58, 46, 46], reps: 7, level: .63, rest: 1,
     steps: [[0, .5, "ma"], [2, .5, "me"], [4, .5, "mi"], [5, .5, "mo"], [7, .5, "mu"], [5, .5, "mo"], [4, .5, "mi"], [2, .5, "me"], [0, 1.5, "ma"]] }),
   warmUp({ id: "arp", name: "Arpeggio", sub: "1 3 5 8 on “ah” · up a half step each time", about: "up the chord to the octave and back",
-    bpm: 92, meter: [4, 4, 0], key: 10, base: [58, 58, 46, 46], reps: 5, rest: .5,
+    bpm: 92, meter: [4, 4, 0], key: 10, base: [58, 58, 46, 46], reps: 5, level: .7, rest: .5,
     steps: [[0, 1, "ah"], [4, 1, "_"], [7, 1, "_"], [12, 1, "_"], [7, 1, "_"], [4, 1, "_"], [0, 1.5, "_"]] }),
   // four parts: I IV I V I, held on "loo" so the group can listen and tune each chord
   warmUp({ id: "cadence", name: "Chord tuning", sub: "four parts on “loo” · up a half step each time", about: "a group warm-up: I, IV, I, V, I",
@@ -931,7 +974,7 @@ if (!TUNES.some(t => t.id === singCfg.tune)) singCfg.tune = "silent";
 const VOICE_PARTS = [["S", "soprano"], ["A", "alto"], ["T", "tenor"], ["B", "bass"]];
 const VCOL = { S: "var(--S)", A: "var(--A)", T: "var(--T)", B: "var(--B)" };   // the part colours come from the light or dark palette
 const TEMPOS = [[0.75, "slow"], [0.9, "steady"], [1, "full speed"]];
-const LEAD = 2.5, TUNE_TOL = 50, VOICE_HOLD = 350;   // a moving line is judged within ±50 cents; a reading is kept 350 ms so one dropped frame doesn't blank the needle
+const LEAD = 2.5, TUNE_TOL = 50, VOICE_HOLD = 500;   // a moving line is judged within ±50 cents; a reading is kept 350 ms so one dropped frame doesn't blank the needle
 function noteMidi(s) {
   const m = /^([A-G])([#b]?)(\d)$/.exec(s);
   return 12 * (+m[3] + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0);
@@ -984,7 +1027,7 @@ function startTune() {
   const c = audio(), from = tune.pos, t0 = c.currentTime + 0.05;   // one clock reading for every note
   tuneGains = {};
   for (const [k] of VOICE_PARTS) {
-    const g = c.createGain(); g.gain.value = voiceLevel(k); g.connect(bus.in); tuneGains[k] = g;
+    const g = c.createGain(); g.gain.value = partGain(k); g.connect(bus.in); tuneGains[k] = g;
   }
   tune.scoring = listening;                            // only follow and mark your part when the mic is on
   tune.sung.forEach(n => { if (n.t + n.d <= from) n.result = "skip"; });
@@ -1018,9 +1061,24 @@ function rewindTune() { if (tune && tune.start !== null) stopTune(); if (tune) {
 // the other parts you've turned on play softer than yours (about 8 dB), so yours stays clear while you hear how it fits
 const MINE_BOOST = 1.4, OTHER_LEVEL = 0.55;
 const voiceLevel = k => !singCfg.hear[k] ? 0 : !(tune && tune.mine) ? 1 : k === tune.mine ? MINE_BOOST : OTHER_LEVEL;
+// what actually reaches the speaker, measured by rendering every carol and part offline and weighting it as a phone plays it:
+// - on the speaker, tenor and bass sit 2–3 dB under the upper parts (a phone has little low end), so they're lifted a touch
+// - warm-ups where parts sing the same notes add up louder than a carol, so each has its own level
+// - turning parts on or off keeps the whole about as loud (more parts on: each a little softer)
+// - while the mic listens through the speaker, the music steps back ~5 dB: the phone's echo cancelling turns your voice
+//   down whenever the music is loud, so softer music means you needn't sing as loud to be heard
+const PART_TRIM = { S: 1, A: 1, T: 1.25, B: 1.4 }, MIX_REF = MINE_BOOST ** 2 + 3 * OTHER_LEVEL ** 2, MIC_DUCK = 0.56;
+function partGain(k) {
+  if (!tune) return voiceLevel(k);
+  const speaker = !singCfg.phones, lv = p => voiceLevel(p) * (speaker ? PART_TRIM[p] : 1);
+  const sum = VOICE_PARTS.reduce((a, [p]) => a + lv(p) ** 2, 0) || 1;
+  const norm = Math.min(1.6, Math.sqrt(MIX_REF / sum));
+  return lv(k) * norm * (tune.T.level || 1) * (listening && speaker ? MIC_DUCK : 1);
+}
+function setMix(tc = 0.04) { if (tune && tune.start !== null) for (const [p] of VOICE_PARTS) if (tuneGains[p]) tuneGains[p].gain.setTargetAtTime(partGain(p), ctx.currentTime, tc); }
 function toggleVoice(k) {
   singCfg.hear[k] = !singCfg.hear[k]; save();
-  if (tune && tune.start !== null && tuneGains[k]) tuneGains[k].gain.setTargetAtTime(voiceLevel(k), ctx.currentTime, 0.03);
+  if (tune && tune.start !== null && tuneGains[k]) setMix(0.03);
   else if (tune) playChordAt(tune.pos);                   // paused: hear the chord with this voice in or out
   renderTune(); if (tune) drawLane(tune.start !== null ? tune.st : tune.pos);
 }
@@ -1040,7 +1098,7 @@ function choosePart(k) {
   tune.mine = k; tune.sung = tune.v[k]; tune.trail = []; tune.sm = null; tune.cents = null;
   tune.sung.forEach(n => { n.frames = 0; n.voiced = 0; n.hits = 0; n.result = n.t + n.d <= st ? "skip" : null; });
   tune.mlo = Math.min(...tune.sung.map(n => n.m)); tune.mhi = Math.max(...tune.sung.map(n => n.m));
-  for (const [p] of VOICE_PARTS) if (tuneGains[p]) tuneGains[p].gain.setTargetAtTime(voiceLevel(p), ctx.currentTime, 0.05);
+  setMix(0.05);
   renderTune(); drawLane(st);
 }
 // paused: hear what the voices that are on sing at this moment
@@ -1147,6 +1205,7 @@ const sylW = (() => { const cache = {}; let g = null;
     return w; }; })();
 // karaoke and shape notes share one picture: time runs right to left past the playhead and
 // higher notes sit higher, zoomed to the part you follow so every step up or down is easy to see
+const LANE_SPAN = 28;   // semitones the karaoke view shows at most
 function drawPitchView(st, view) {
   const PPS = 46, PX = 74, f = focusPart(), notes = tune.v[f], col = VCOL[f];
   // frame the part with two root lines an octave apart: the octave (root to root) that holds most of its singing.
@@ -1160,7 +1219,14 @@ function drawPitchView(st, view) {
   // the other parts you've turned on show in karaoke too, faded behind yours: widen the view to take them in
   const others = view === "lane" ? VOICE_PARTS.map(p => p[0]).filter(k => k !== f && singCfg.hear[k]) : [];
   const om = others.flatMap(k => tune.v[k].map(n => n.m));
-  let lo = Math.min(R, mn, ...om) - 1.2, hi = Math.max(R + 12, mx, ...om) + 1.2;
+  // …but never past about two and a third octaves, so your own part stays big and clear: the room goes to whichever side
+  // the other parts lie, and anything beyond that runs off the edge
+  let lo = Math.min(R, mn) - 1.2, hi = Math.max(R + 12, mx) + 1.2;
+  if (om.length) {
+    const down = Math.max(0, lo - (Math.min(...om) - 1.2)), up = Math.max(0, Math.max(...om) + 1.2 - hi), room = Math.max(0, LANE_SPAN - (hi - lo));
+    const k = down + up > room ? room / (down + up) : 1;
+    lo -= down * k; hi += up * k;
+  }
   const top = view === "shapes" ? 62 : 44, H = view === "shapes" ? 250 : 270, rh = H / (hi - lo);
   const y = m => top + (hi - m) / (hi - lo) * H, x = t => PX + (t - st) * PPS, vis = n => x(n.t + n.d) >= -10 && x(n.t) <= 310;
   let s = "";
@@ -1478,7 +1544,7 @@ function toggleMic() {
   if (listening) startListen(); else { stopListen(); session("playback"); }
   // mid-song: start (or stop) following your voice right away; the notes already gone by don't count
   if (tune && tune.start !== null) {
-    tune.scoring = listening; tune.sm = null; tune.trail = [];
+    tune.scoring = listening; tune.sm = null; tune.trail = []; setMix(0.2);
     if (listening) tune.sung.forEach(n => { if (!n.result && n.t + n.d <= tune.st) n.result = "skip"; });
   }
   if (tune) renderTune(); else renderSing();

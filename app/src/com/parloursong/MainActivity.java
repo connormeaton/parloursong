@@ -3,7 +3,9 @@ package com.parloursong;
 import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.graphics.Color;
 import android.os.Build;
@@ -27,6 +29,18 @@ public class MainActivity extends Activity {
         // the status and navigation bars follow the page's light or dark theme
         @JavascriptInterface
         public void setTheme(final boolean dark) { runOnUiThread(() -> bars(dark)); }
+        // whether the phone is in dark mode (a WebView can't tell on its own: it reports the app's fixed theme)
+        @JavascriptInterface
+        public boolean isNight() { return night(); }
+    }
+
+    boolean night() { return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; }
+
+    // rotating, dark mode, split screen, text size: handled here, so the page (and the carol playing) carries on rather than restarting
+    @Override
+    public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        if (web != null) web.evaluateJavascript("window.phoneDarkChanged && phoneDarkChanged()", null);
     }
 
     void bars(boolean dark) {
@@ -46,6 +60,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // only a test build (DEBUG=1 ./build.sh) lets a connected computer look inside the page
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
         web = new WebView(this);
         bars(false);                                  // light until the page says otherwise
         WebSettings s = web.getSettings();
