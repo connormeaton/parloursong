@@ -68,6 +68,15 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     check("the other parts get the words too", tune.v.A[0].w === tune.v.S[0].w && tune.v.B.some(n => n.w === "night,"));
     openSingSettings(); check("settings: show the music as …, no rising words", els.plist.innerHTML.includes("show the music as") && els.plist.innerHTML.includes("Shape notes") && !els.plist.innerHTML.includes("Rising")); 
     check("settings: sounds from the recordings, pipe organ by default", ["Pipe organ", "Choir · ooh", "Piano", "Harmonium", "Organ"].every(n => els.plist.innerHTML.includes(n)) && snd().file === "pipe_organ" && snd().organ); closePicker();
+    { const keep = [singCfg.tune, singCfg.mine]; let ok = true, bad = "";
+      for (const T of TUNES) for (const [k] of VOICE_PARTS) {
+        singCfg.tune = T.id; singCfg.mine = k; loadTune(); drawLane(0);
+        const ys = [...els.lane.innerHTML.matchAll(/class="semi c"[^>]*y1="([0-9.]+)"/g)].map(m => +m[1]);
+        const bars = [...els.lane.innerHTML.matchAll(/class="nb[^"]*"[^>]*y="([0-9.]+)"[^>]*height="([0-9.]+)"/g)].map(m => +m[1] + +m[2] / 2);
+        if (ys.length < 2 || Math.max(...bars) > Math.max(...ys) + 0.1 || Math.min(...bars) < Math.min(...ys) - 0.1) { ok = false; bad += " " + T.id + ":" + k; }
+      }
+      check("every carol, every part: a home line at or below its lowest note and at or above its highest" + bad, ok);
+      [singCfg.tune, singCfg.mine] = keep; loadTune(); }
     singCfg.view = "words"; drawLane(0); check("an old saved rising-words choice shows karaoke", els.lane.innerHTML.includes('class="ball"')); singCfg.view = "lane";
     // key
     const s0 = tune.v.S[0].m;

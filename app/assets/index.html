@@ -447,7 +447,8 @@ async function startListen() {
   try {
     session("play-and-record");
     const ec = wantEcho();     // drone or carols: let the phone cancel its own sound from the mic
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: ec, noiseSuppression: false, autoGainControl: false } });
+    // with echo cancelling on (speaker), the phone also turns your voice down — its automatic gain control lifts it back up
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: ec, noiseSuppression: false, autoGainControl: ec } });
   } catch (e) {
     fail("Microphone access is needed to listen — allow it in your phone's settings for this app."); stream = null; return;
   }
@@ -470,7 +471,7 @@ function loop() {
   analyser.getFloatTimeDomainData(buf);
   // carols: only look in your part's range (an octave either side), and accept a quieter voice —
   // the phone's echo cancelling turns everything down while the music plays
-  const rng = singCfg.drill === "tune" && tune && tune.mine ? [midiF(tune.mlo - 13), midiF(tune.mhi + 13), 0.003] : [60, 1500, 0.008];
+  const rng = singCfg.drill === "tune" && tune && tune.mine ? [midiF(tune.mlo - 13), midiF(tune.mhi + 13), 0.0018] : [60, 1500, 0.008];
   const p = detectPitch(buf, ctx.sampleRate, ...rng);
   const now = performance.now();
   if (p) {
@@ -984,8 +985,9 @@ function drawLane(st) {
 // higher notes sit higher, zoomed to the part you follow so every step up or down is easy to see
 function drawPitchView(st, view) {
   const PPS = 46, PX = 74, f = focusPart(), notes = tune.v[f], col = VCOL[f];
-  let lo = Math.min(...notes.map(n => n.m)) - 2, hi = Math.max(...notes.map(n => n.m)) + 2;
-  if (hi - lo < 12) { const p = (12 - (hi - lo)) / 2; lo -= p; hi += p; }
+  // frame the part between two home notes: the one at or below its lowest note and the one at or above its highest
+  const deg = m => (((m - tune.key) % 12) + 12) % 12, mn = Math.min(...notes.map(n => n.m)), mx = Math.max(...notes.map(n => n.m));
+  let lo = mn - deg(mn) - 1.2, hi = mx + (12 - deg(mx)) % 12 + 1.2;
   const top = view === "shapes" ? 62 : 44, H = view === "shapes" ? 250 : 270, rh = H / (hi - lo);
   const y = m => top + (hi - m) / (hi - lo) * H, x = t => PX + (t - st) * PPS, vis = n => x(n.t + n.d) >= -10 && x(n.t) <= 310;
   let s = "";
