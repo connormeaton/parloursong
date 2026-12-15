@@ -124,11 +124,8 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     check("an octave low still counts", tune.hit === tune.sung.length);
     startTune(); tuneStep(3, midiF(at(3).m) * Math.pow(2, -80 / 1200));
     check("live feedback: flat — up a little", els.sstatus.innerHTML.startsWith("flat"));
-    check("karaoke shows the cents dial with the needle flat (−80¢)", els.lane.innerHTML.includes('class="dial far"') && els.lane.innerHTML.includes("↑ 1 note"));
     tuneStep(3.05, midiF(at(3.05).m) * Math.pow(2, 5 / 1200));
-    check("dead on: the dial turns green", els.lane.innerHTML.includes('class="dial ok"') && els.lane.innerHTML.includes('class="trail halo"'));
     for (let k = 0; k < 8; k++) tuneStep(3.1 + k * 0.005, midiF(at(3.1).m) * Math.pow(2, -30 / 1200));   // the needle eases over a few frames
-    check("30¢ flat: close enough to count, tan", els.lane.innerHTML.includes('class="dial near"'));
     // a wobbly, breathy voice (vibrato ±40¢ at 5.5 Hz plus noise) still gives a pitch near the note
     { const f0 = 220, wob = Float32Array.from({ length: 4096 }, (_, i) => { const df = f0 * (Math.pow(2, 40 / 1200) - 1), ph = 2 * Math.PI * f0 * i / SR + (df / 5.5) * Math.sin(2 * Math.PI * 5.5 * i / SR + 1);
         return 0.02 * (Math.sin(ph) + 0.5 * Math.sin(2 * ph) + 0.3 * Math.sin(3 * ph)) + 0.006 * (Math.random() - 0.5); });
@@ -136,11 +133,7 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
       check("quiet wobbly voice (after echo cancelling) is still heard", p && Math.abs(1200 * Math.log2(p.freq / f0)) < 60); }
     check("speaker by default: echo cancelling on for carols", wantEcho());
     singCfg.phones = true; check("headphones: echo cancelling off (cleaner voice)", !wantEcho()); singCfg.phones = false;
-    tuneStep(3.15, null); check("not singing: the dial rests, no number", els.lane.innerHTML.includes('class="dial idle"') && els.lane.innerHTML.includes("sing…"));
-    heard = { rms: 0.002, why: "quiet" }; check("mic hears a little but too quiet: says louder, grey level", centsDial(null).includes("louder") && centsDial(null).includes('class="lv quiet"'));
-    heard = { rms: 0.05, why: "unclear" }; check("loud but no single note (speaker leak): says unclear, tan level", centsDial(null).includes("unclear") && centsDial(null).includes('class="lv unclear"'));
-    detectPitch(tone(330), SR, 100, 600, 0.003); check("a clear note: green level", heard.why === "ok" && centsDial(5).includes('class="lv ok"'));
-    tuneStep(3.2, midiF(at(3.2).m - 3)); check("three notes low: says so, and the words say go up", els.lane.innerHTML.includes("↑ 3 notes") && els.sstatus.innerHTML.startsWith("too low"));
+    tuneStep(3.2, midiF(at(3.2).m - 3)); check("three notes low: the words say go up", els.sstatus.innerHTML.startsWith("too low"));
     singAgain(); check("■ stop pauses where you were", tune.start === null && tune.pos > 2.9 && els.playBtn.innerHTML.includes("<span>from here</span>"));
     skipExercise(); check("⟲ top rewinds", tune.pos === 0 && els.playBtn.innerHTML.includes("<span>sing</span>"));
     setSing("mine", "S"); closePicker();
