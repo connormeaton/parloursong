@@ -96,7 +96,8 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     const total = ["S","A","T","B"].reduce((a, k) => a + tune.v[k].length, 0);
     check("▶ schedules your first note and all four voices", log.filter(e => e[0] === "start").length - starts === 1 + total && els.playBtn.innerHTML.includes("<span>stop</span>"));
     toggleVoice("B"); check("muting bass while playing turns its volume to 0", tuneGains.B.gain.value === 0);
-    toggleVoice("B"); check("and back on", tuneGains.B.gain.value === 1 && tuneGains.A.gain.value === 0.45);
+    toggleVoice("B"); check("and back on", tuneGains.B.gain.value === 1);
+    check("your part (alto) plays a little louder than the others", tuneGains.A.gain.value > tuneGains.S.gain.value && tuneGains.A.gain.value <= 1.5 && tuneGains.S.gain.value === 1);
     const at = st => tune.sung.find(n => st >= n.t && st < n.t + n.d);
     tuneStep(-1.5, null); check("no count-in text", els.sstatus.innerHTML === "");
     tuneStep(2, null); check("mic off: no text, nothing marked", els.sstatus.innerHTML === "" && tune.trail.length === 0);
@@ -117,6 +118,12 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     check("an octave low still counts", tune.hit === tune.sung.length);
     startTune(); tuneStep(3, midiF(at(3).m) * Math.pow(2, -80 / 1200));
     check("live feedback: flat — up a little", els.sstatus.innerHTML.startsWith("flat"));
+    check("karaoke shows the cents dial with the needle flat (−80¢)", els.lane.innerHTML.includes('class="dial far"') && els.lane.innerHTML.includes("−50¢") === false && els.lane.innerHTML.includes("−80¢"));
+    tuneStep(3.05, midiF(at(3.05).m) * Math.pow(2, 5 / 1200));
+    check("dead on: the dial turns green", els.lane.innerHTML.includes('class="dial ok"') && els.lane.innerHTML.includes('class="trail halo"'));
+    tuneStep(3.1, midiF(at(3.1).m) * Math.pow(2, -30 / 1200));
+    check("30¢ flat: close enough to count, tan", els.lane.innerHTML.includes('class="dial near"'));
+    tuneStep(3.15, null); check("not singing: the dial rests, no number", els.lane.innerHTML.includes('class="dial idle"') && !els.lane.innerHTML.includes('class="cnum"'));
     singAgain(); check("■ stop pauses where you were", tune.start === null && tune.pos > 2.9 && els.playBtn.innerHTML.includes("<span>from here</span>"));
     skipExercise(); check("⟲ top rewinds", tune.pos === 0 && els.playBtn.innerHTML.includes("<span>sing</span>"));
     setSing("mine", "S"); closePicker();
