@@ -121,7 +121,7 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     const starts = log.filter(e => e[0] === "start").length;
     startTune();
     const total = ["S","A","T","B"].reduce((a, k) => a + tune.v[k].length, 0);
-    check("▶ schedules your first note and all four voices", log.filter(e => e[0] === "start").length - starts === 1 + total && els.playBtn.innerHTML.includes("<span>stop</span>"));
+    check("▶ schedules your first note and all four voices", log.filter(e => e[0] === "start").length - starts === 1 + total && els.playBtn.ariaLabel === "stop");
     tuneStep(4, null);
     choosePart("T"); check("tapping tenor mid-song: it's your part, louder, shown in karaoke, still playing", tune.start !== null && tune.mine === "T" && singCfg.mine === "T" && tuneGains.T.gain.value > tuneGains.A.gain.value && els.lane.innerHTML.includes("var(--T)") && !els.lane.innerHTML.includes('fill="var(--A)"') && els.psub.innerHTML.includes("tenor"));
     check("notes already gone by are not marked", tune.sung.filter(n => n.t + n.d <= 4).every(n => n.result === "skip"));
@@ -150,7 +150,7 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     startTune(); for (let st = 0; st < tune.end + 0.5; st += 0.05) { const n = at(st); tuneStep(st, n ? midiF(n.m - 12) : null); }
     check("an octave low still counts", tune.hit === tune.sung.length);
     startTune(); tuneStep(3, midiF(at(3).m) * Math.pow(2, -80 / 1200));
-    check("live feedback: flat — up a little", els.sstatus.innerHTML.startsWith("flat"));
+    check("no words while singing a carol: the ball shows it", els.sstatus.innerHTML === "" && tune.cents !== null);
     tuneStep(3.05, midiF(at(3.05).m) * Math.pow(2, 5 / 1200));
     for (let k = 0; k < 8; k++) tuneStep(3.1 + k * 0.005, midiF(at(3.1).m) * Math.pow(2, -30 / 1200));   // the needle eases over a few frames
     // a wobbly, breathy voice (vibrato ±40¢ at 5.5 Hz plus noise) still gives a pitch near the note
@@ -160,13 +160,13 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
       check("quiet wobbly voice (after echo cancelling) is still heard", p && Math.abs(1200 * Math.log2(p.freq / f0)) < 60); }
     check("speaker by default: echo cancelling on for carols", wantEcho());
     singCfg.phones = true; check("headphones: echo cancelling off (cleaner voice)", !wantEcho()); singCfg.phones = false;
-    tuneStep(3.2, midiF(at(3.2).m - 3)); check("three notes low: the words say go up", els.sstatus.innerHTML.startsWith("too low"));
-    singAgain(); check("■ stop pauses where you were", tune.start === null && tune.pos > 2.9 && els.playBtn.innerHTML.includes("<span>from here</span>"));
-    skipExercise(); check("⟲ top rewinds", tune.pos === 0 && els.playBtn.innerHTML.includes("<span>sing</span>"));
+    tuneStep(3.2, midiF(at(3.2).m - 3)); check("three notes low: still no words", els.sstatus.innerHTML === "" && tune.cents < -250);
+    singAgain(); check("■ stop pauses where you were", tune.start === null && tune.pos > 2.9 && els.playBtn.ariaLabel === "from here" && !els.playBtn.innerHTML.includes("<span"));
+    skipExercise(); check("⟲ top rewinds", tune.pos === 0 && els.playBtn.ariaLabel === "sing");
     setSing("mine", "S"); closePicker();
     check("choosing Soprano: your part starts on C4 in F", tune.sung[0].m === 60);
     setSing("mine", "listen"); closePicker();
-    check("just listen: ▶ says play, the karaoke view follows the melody", tune.mine === null && els.playBtn.innerHTML.includes("<span>play</span>") && focusPart() === "S" && els.lane.innerHTML.includes('stroke="var(--S)"'));
+    check("just listen: ▶ says play, the karaoke view follows the melody", tune.mine === null && els.playBtn.ariaLabel === "play" && focusPart() === "S" && els.lane.innerHTML.includes('stroke="var(--S)"'));
     setView("parts"); check("four parts view: nothing outlined when just listening", !els.lane.innerHTML.includes('class="nb') && els.lane.innerHTML.includes("var(--B)"));
     setView("lane");
     setSing("mine", "A"); closePicker();
@@ -229,6 +229,14 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     toggleMic(); setDrill("tune");
     check("back to Carols", tune && els.tabTune.classList.contains("on"));
     stopAll(); check("leaving the app stops everything", !listening && (!tune || tune.start === null));
+    // turning the mic on mid-song follows your voice from then on; the notes already gone by don't count
+    openCarol("silent"); if (listening) toggleMic(); startTune();
+    for (let st = 0; st < 3; st += 0.05) tuneStep(st, null);
+    toggleMic(); check("mic on mid-song: starts following straight away", tune.scoring && tune.sung.filter(n => n.t + n.d <= 3).every(n => n.result === "skip"));
+    for (let st = 3; st < 5; st += 0.05) { const n = tune.sung.find(x => st >= x.t && st < x.t + x.d); tuneStep(st, n ? midiF(n.m) : null); }
+    check("mic on mid-song: the notes after it are marked", tune.sung.some(n => n.result === "hit") && !tune.sung.some(n => n.result === "miss"));
+    toggleMic(); check("mic off mid-song: stops following, music keeps going", !tune.scoring && tune.start !== null);
+    stopTune();
     // home: the songbook, the warm-ups, and the way back
     goHome(); check("home shows the songbook: every carol, the open one marked", document.body.classList.contains("home")
       && TUNES.every(t => els.bookList.innerHTML.includes("openCarol('" + t.id + "')")) && els.bookHead.textContent === "The songbook"

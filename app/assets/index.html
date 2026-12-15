@@ -230,8 +230,7 @@
   .playbig { flex: none; width: 64px; height: 64px; border-radius: 50%; border: none; background: var(--accent); color: var(--card);
              display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0;
              box-shadow: 0 4px 12px var(--shadow); transition: transform .1s; }
-  .playbig svg { width: 24px; height: 24px; fill: currentColor; }
-  .playbig span { font-size: 12px; line-height: 1; font-style: italic; }
+  .playbig svg { width: 26px; height: 26px; fill: currentColor; }
   .playbig:active { transform: scale(.94); }
   @media (max-height: 640px) { .playbig { width: 54px; height: 54px; } .playbig svg { width: 20px; height: 20px; } }
   .sbtn:active { transform: scale(.97); }
@@ -1026,9 +1025,7 @@ function tuneStep(st, f) {
     for (const n of tune.sung) if (!n.result && st >= n.t + n.d)
       n.result = n.frames > 0 && n.voiced >= 0.3 * n.frames && n.hits >= 0.5 * n.voiced ? "hit" : "miss";
   }
-  // only live feedback on your singing (mic on); no instructions
-  if (c !== null && st >= tune.pos) { const ok = Math.abs(c) <= TUNE_TOL; s.innerHTML = ok ? "on it" : Math.abs(c) > 150 ? (c < 0 ? "too low — go up" : "too high — go down") : c < 0 ? "flat — up a little" : "sharp — down a little"; s.className = "status " + (ok ? "intune" : "off"); }
-  else { s.innerHTML = ""; s.className = "status"; }
+  if (s.innerHTML) { s.innerHTML = ""; s.className = "status"; }   // the voice ball says it all: no words while the music plays
   drawLane(st);
   if (st > tune.end + 0.4) finishTune();
 }
@@ -1056,7 +1053,7 @@ function renderTune() {
   const playing = tune.start !== null, label = playing ? "stop" : tune.pos > 0.05 ? "from here" : tune.mine ? "sing" : "play";
   const pb = document.getElementById("playBtn");
   pb.innerHTML = (playing ? `<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>`
-                          : `<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>`) + `<span>${label}</span>`;
+                          : `<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>`);
   pb.ariaLabel = label; pb.classList.toggle("on", playing);
   document.getElementById("nextBtn").innerHTML = "⟲ top";
   document.getElementById("setBtn").innerHTML = `${tune.mine ? cap(partName(tune.mine)) : "Listen"} · ${acc(keyName(tune.key))} · ${TEMPOS.find(x => x[0] === singCfg.tempo)[1]}`;
@@ -1377,6 +1374,11 @@ function toggleMic() {
   document.body.classList.toggle("listen", listening);
   document.getElementById("micBtn").setAttribute("aria-label", listening ? "stop checking my singing" : "check my singing with the microphone");
   if (listening) startListen(); else { stopListen(); session("playback"); }
+  // mid-song: start (or stop) following your voice right away; the notes already gone by don't count
+  if (tune && tune.start !== null) {
+    tune.scoring = listening; tune.sm = null; tune.trail = [];
+    if (listening) tune.sung.forEach(n => { if (!n.result && n.t + n.d <= tune.st) n.result = "skip"; });
+  }
   if (tune) renderTune(); else renderSing();
 }
 function stopAll() {
