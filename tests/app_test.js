@@ -118,7 +118,7 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     check("an octave low still counts", tune.hit === tune.sung.length);
     startTune(); tuneStep(3, midiF(at(3).m) * Math.pow(2, -80 / 1200));
     check("live feedback: flat — up a little", els.sstatus.innerHTML.startsWith("flat"));
-    check("karaoke shows the cents dial with the needle flat (−80¢)", els.lane.innerHTML.includes('class="dial far"') && els.lane.innerHTML.includes("−50¢") === false && els.lane.innerHTML.includes("−80¢"));
+    check("karaoke shows the cents dial with the needle flat (−80¢)", els.lane.innerHTML.includes('class="dial far"') && els.lane.innerHTML.includes("↑ 1 note"));
     tuneStep(3.05, midiF(at(3.05).m) * Math.pow(2, 5 / 1200));
     check("dead on: the dial turns green", els.lane.innerHTML.includes('class="dial ok"') && els.lane.innerHTML.includes('class="trail halo"'));
     for (let k = 0; k < 8; k++) tuneStep(3.1 + k * 0.005, midiF(at(3.1).m) * Math.pow(2, -30 / 1200));   // the needle eases over a few frames
@@ -130,7 +130,8 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
       check("quiet wobbly voice (after echo cancelling) is still heard", p && Math.abs(1200 * Math.log2(p.freq / f0)) < 60); }
     check("speaker by default: echo cancelling on for carols", wantEcho());
     singCfg.phones = true; check("headphones: echo cancelling off (cleaner voice)", !wantEcho()); singCfg.phones = false;
-    tuneStep(3.15, null); check("not singing: the dial rests, no number", els.lane.innerHTML.includes('class="dial idle"') && !els.lane.innerHTML.includes('class="cnum"'));
+    tuneStep(3.15, null); check("not singing: the dial rests, no number", els.lane.innerHTML.includes('class="dial idle"') && els.lane.innerHTML.includes("sing…"));
+    tuneStep(3.2, midiF(at(3.2).m - 3)); check("three notes low: says so, and the words say go up", els.lane.innerHTML.includes("↑ 3 notes") && els.sstatus.innerHTML.startsWith("too low"));
     singAgain(); check("■ stop pauses where you were", tune.start === null && tune.pos > 2.9 && els.playBtn.innerHTML.includes("<span>from here</span>"));
     skipExercise(); check("⟲ top rewinds", tune.pos === 0 && els.playBtn.innerHTML.includes("<span>sing</span>"));
     setSing("mine", "S"); closePicker();
