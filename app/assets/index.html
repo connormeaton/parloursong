@@ -183,8 +183,8 @@
   .vchip .sw { width: 34px; height: 5px; border-radius: 3px; opacity: .25; transition: opacity .15s; }
   .vchip.on { color: var(--ink); border-color: var(--faint); }
   .vchip.on .sw { opacity: 1; }
-  .vchip.mine { border: 1.5px solid var(--accent); font-weight: 600; }
-  .vchip .mel { font-size: 11px; font-style: italic; font-weight: 400; color: var(--accent); line-height: 1; margin-top: -2px; }
+  .vchip.mine { border: 1.5px solid var(--pc); font-weight: 600; }
+  .vchip .mel { font-size: 11px; font-style: italic; font-weight: 400; color: var(--pc); line-height: 1; margin-top: -2px; }
   .vchip:active { transform: scale(.96); }
   #tuneBtn { margin: 2px 0 2px; }
   .lane .key { font-size: 12px; font-style: italic; fill: var(--soft); dominant-baseline: central; }
@@ -195,13 +195,13 @@
   .lane .nt.hit { fill: var(--card); }
   .lane .ob { opacity: .38; } .lane .ob.past { opacity: .15; }   /* the other parts you've turned on: faint, behind yours */
   html[data-theme="dark"] .lane .ob { opacity: .55; } html[data-theme="dark"] .lane .ob.past { opacity: .2; }
-  .lane .ph { stroke: var(--accent); stroke-width: 1.5; opacity: .6; }
+  .lane .ph { stroke: var(--pc, var(--accent)); stroke-width: 1.5; opacity: .6; }
   .lane .wband { fill: var(--card); opacity: .7; }
   .lane .wd { font-size: 14px; fill: var(--soft); dominant-baseline: central; pointer-events: none; }
   .lane text { pointer-events: none; }
   .lanebox { position: relative; }
   .lane .ch { font-size: 20px; font-weight: 600; fill: var(--soft); pointer-events: none; }
-  .lane .ch.on { fill: var(--accent); font-size: 23px; }
+  .lane .ch.on { fill: var(--ink); font-size: 23px; }   /* chords belong to no part: ink, not a part colour */
   .lane .ch .sl { font-size: .62em; font-weight: 500; }
   body.loading .playbig { opacity: .6; }
   .viewbtn { position: absolute; top: 2px; right: 0; background: var(--card); border: 1px solid var(--faint); border-radius: 999px;
@@ -221,8 +221,8 @@
   .lane .trail.halo { stroke: var(--paper); stroke-width: 7; opacity: .85; }
   .lane .vdot { stroke: var(--paper); stroke-width: 2; }
   .ladder .vdot.near { fill: var(--tan); } .ladder .vdot.far { fill: var(--red); }
-  .lane .shp { fill: var(--ink); }
-  .lane .shp.cur { fill: var(--accent); }
+  .lane .shp { fill: var(--pc, var(--ink)); }
+  .lane .shp.cur { stroke: var(--ink); stroke-width: 1.6; }
   .lane .shp.past { opacity: .4; }
   .lane .shp.leg { fill: var(--soft); }
   .lane .legt { font-size: 12px; font-style: italic; fill: var(--soft); dominant-baseline: central; }
@@ -241,7 +241,7 @@
   .lane .tsig { font-size: 25px; font-weight: 700; fill: var(--ink); dominant-baseline: central; text-anchor: middle; }
   .lane .partlab { font-size: 13px; font-style: italic; fill: var(--soft); }
   .lane .sw3 { font-size: 16px; fill: var(--ink); }
-  .lane .wd.on { fill: var(--accent); font-weight: 600; }
+  .lane .wd.on { fill: var(--pc, var(--accent)); font-weight: 600; }
   .lane .wd.past { opacity: .45; }
   .ladder .vdot { fill: var(--accent); } .ladder .vdot.ok { fill: var(--green); } .ladder .vdot.off { opacity: 0; }
   .singbar { flex: none; display: flex; gap: 8px; justify-content: center; margin-bottom: 4px; }
@@ -853,7 +853,7 @@ function openSingSettings() {
   const warm = !!(tune && tune.T.warm);   // a warm-up: no parts, always the pipe organ
   if (singCfg.drill === "tune") {
     s = warm ? "" : `<div class="grp">your part · the one you sing and get marked on</div><div class="chips">` +
-      VOICE_PARTS.map(([k, name]) => chip(myPart() === k, cap(name), `setSing('mine','${k}')`)).join("") +
+      VOICE_PARTS.map(([k, name]) => chip(myPart() === k, cap(name), `setSing('mine','${k}')`).replace("<button ", `<button style="--accent:${VCOL[k]}" `)).join("") +
       chip(myPart() === null, "just listen", `setSing('mine','listen')`) + `</div>`;
     const T = TUNES.find(x => x.id === singCfg.tune) || TUNES[0], sh = keyShift(T);
     s += `<div class="grp">key · lower ← → higher</div><div class="chips">` + [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6].map(d =>
@@ -1224,7 +1224,7 @@ function renderTune() {
   document.getElementById("setBtn").innerHTML = `${tune.T.warm ? "" : (tune.mine ? cap(partName(tune.mine)) : "Listen") + " · "}${acc(keyName(tune.key))} · ${TEMPOS.find(x => x[0] === singCfg.tempo)[1]}`;
   document.getElementById("voices").style.display = tune.T.warm ? "none" : "";   // warm-ups are for everyone: no parts
   document.getElementById("voices").innerHTML = tune.T.warm ? "" : VOICE_PARTS.map(([k, name]) =>
-    `<button class="vchip ${singCfg.hear[k] ? "on" : ""} ${k === tune.mine ? "mine" : ""}" onclick="toggleVoice('${k}')" aria-label="${name}${k === tune.mine ? " (your part)" : ""}: ${singCfg.hear[k] ? "on, tap to turn off" : "off, tap to hear and see it"}">
+    `<button class="vchip ${singCfg.hear[k] ? "on" : ""} ${k === tune.mine ? "mine" : ""}" style="--pc:${VCOL[k]}" onclick="toggleVoice('${k}')" aria-label="${name}${k === tune.mine ? " (your part)" : ""}: ${singCfg.hear[k] ? "on, tap to turn off" : "off, tap to hear and see it"}">
       <span class="sw" style="background:${VCOL[k]}"></span>${name}${k === tune.mine ? `<span class="mel">your part</span>` : k === (tune.T.melody || "S") ? `<span class="mel">♪ melody</span>` : ""}</button>`).join("");
   const best = tune.mine && (singCfg.tuneBest || {})[tune.T.id + ":" + tune.mine];
   document.getElementById("score").textContent = listening && best !== undefined && best !== null && tune.mine ? `best ${best}%${tune.T.warm ? "" : " singing " + partName(tune.mine)}` : "";
@@ -1270,7 +1270,9 @@ const chordW = (() => { let g = null; try { g = document.createElement("canvas")
   return c => w(c.name, 20) + (c.slash ? w("/" + c.slash, 12.4) : 0) + 2; })();
 function drawLane(st) {
   const view = curView();
-  document.getElementById("lane").innerHTML = (view === "staff" ? drawStaff(st) : view === "parts" ? drawParts(st) : drawPitchView(st, view)) + chordRow(view, st);
+  const lane = document.getElementById("lane");
+  // every highlight in the part's own colour (never the accent, which matches one of the parts)
+  lane.innerHTML = `<g style="--pc:${VCOL[focusPart()] || "var(--accent)"}">` + (view === "staff" ? drawStaff(st) : view === "parts" ? drawParts(st) : drawPitchView(st, view)) + chordRow(view, st) + `</g>`;
   const vb = document.getElementById("viewBtn");
   if (vb) { vb.innerHTML = `${VIEWS.find(v => v[0] === view)[1]} <span>⇄</span>`; vb.style.display = tune && tune.T.warm ? "none" : ""; }
 }
@@ -1414,7 +1416,7 @@ function drawStaff(st) {
     for (const bb of bounds) if (bb > b0 + 1e-6 && bb < b1 - 1e-6) { segs.push([b0, bb - b0]); b0 = bb; }
     segs.push([b0, b1 - b0]);
     const sp2 = spelled(n.m), yy = ys(sp2.step), up = sp2.step < base + 4, on = st >= n.t && st < n.t + n.d;
-    const ink = on ? "var(--accent)" : "var(--ink)";
+    const ink = on ? VCOL[f] : "var(--ink)";
     let prevX = null;
     segs.forEach(([sb, sd], si) => {
       const hx = x(sb * tune.spb) + 9;
@@ -1476,7 +1478,7 @@ function drawParts(st) {
     for (const n of tune.sung) {
       const x0 = x(n.t), x1 = x(n.t + n.d); if (x1 < 0 || x0 > 300) continue;
       const cur = st >= n.t && st < n.t + n.d, w = Math.max(2, x1 - x0 - 2), h = Math.max(8, rh * 1.1);
-      const fill = n.result === "hit" ? col : cur ? "color-mix(in srgb, var(--accent) 14%, transparent)" : "var(--card)";
+      const fill = n.result === "hit" ? col : cur ? `color-mix(in srgb, ${col} 18%, transparent)` : "var(--card)";
       s += `<rect class="nb ${n.result || ""}" x="${x0.toFixed(1)}" y="${(y(n.m) - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${fill}" stroke="${col}" opacity="${n.result === "miss" ? 0.45 : 1}"/>`;
       if (w > 20) s += `<text class="nt ${n.result || ""}" x="${(x0 + 5).toFixed(1)}" y="${y(n.m).toFixed(1)}">${accSvg(tpc(n.m))}</text>`;
     }
