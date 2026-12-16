@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parlour Song — design ideas, round 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="design.css">
+<style>
+  .phone.tall { height: 940px; } .phone.tall .hd { height: 520px; }
+  /* the engraving: ink lines on transparent paper, fading out at the bottom */
+  .etch { position: absolute; left: 50%; transform: translateX(-50%); pointer-events: none;
+          -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%); mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%); }
+  .p-velvet .etch { opacity: .9; }
+  .tile.hdr { width: 340px; padding: 0; overflow: hidden; }
+  .tile.hdr .phone { width: 340px; height: 470px; border-radius: 0; box-shadow: none; }
+  .tile.hdr .phone .hd { height: 470px; }
+  .tile.hdr .lbl { padding: 0 14px 14px; }
+  .tile.big { width: 420px; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Parlour Song: design ideas, round 3</h1>
+  <p>Logo <b>E3</b> (the staff wreath) and your ChatGPT engravings of a family singing at the piano, in Sheet music (light) and Plum velvet (dark), with font A
+     and font C. The engravings are recoloured as ink only, so the paper is the page itself: dark sepia lines in light mode, warm cream lines in dark mode.</p>
+</header>
+
+<section>
+  <h2>1 · Logo E3: what goes in the middle</h2>
+  <p>The wreath of staff lines with the four voices climbing round it and a bow at the foot; only the centre changes.</p>
+  <div class="row" id="logos"></div>
+</section>
+
+<section>
+  <h2>2 · The engravings as the home-page header</h2>
+  <p>The name and tagline on the wall above, the family round the piano below, fading into the page. Both of your images, both modes.</p>
+  <div class="row" id="headers"></div>
+</section>
+
+<section>
+  <h2>3 · Whole home screens</h2>
+  <p>“Family at the Piano” (the one with the candle) in all four combinations of mode and font, with logo E3 above the name.</p>
+  <div class="phones" id="phones"></div>
+</section>
+
+<section>
+  <h2>4 · The engraving up close</h2>
+  <p>At full width, to judge the line work (and the AI slips: the mother’s skirt running into the bench, the little one’s feet). At header size these mostly disappear.</p>
+  <div class="row" id="close"></div>
+</section>
+
+<script src="draw.js"></script>
+<script>
+const FONT_A = "font-family:'Cinzel Decorative';font-size:42px;letter-spacing:.04em", FONT_C = "font-family:'Pinyon Script';font-size:54px";
+const wholeO = () => `<svg viewBox="0 0 100 100" width="100%" height="100%"><ellipse cx="50" cy="54" rx="44" ry="33" transform="rotate(-22 50 54)" fill="none" stroke="var(--accent)" stroke-width="15"/></svg>`;
+const mode = cls => cls.includes("velvet") ? "dark" : "light";
+const etch = (file, cls, top, w) => `<img class="etch" src="img/${file}_${mode(cls)}.webp" style="top:${top}px;width:${w}px" alt="">`;
+
+// 1 · logo centres
+const MIDS = [["ps", "PS in Cinzel", "the initials in the name’s own capitals"], ["script", "PS in script", "copperplate initials, as on a Christmas card"],
+              ["candle", "A candle", "one lit candle in the middle of the wreath"], ["note", "A whole note", "a single open note: the same shape as the O in “Parl○ur”"], ["none", "Nothing", "just the wreath and the four voices"]];
+document.getElementById("logos").innerHTML = MIDS.map(([m, n, d]) => ["p-sheet", "p-velvet"].map(p => `<div class="tile ${p}" style="width:200px">${logoE(3, m)}
+  <div class="lbl"><b>${n}</b>${p === "p-velvet" ? " · dark" : ""}<small>${d}</small></div>
+  <div class="icons"><div>${logoE(3, m)}</div><div class="c">${logoE(3, m)}</div><div style="background:var(--accent);padding:4px;box-sizing:border-box">${logoE(3, m)}</div></div></div>`).join("")).join("");
+
+// 2 · headers
+document.getElementById("headers").innerHTML = [["family_piano", "Family at the Piano", 168, 330], ["family_gathering", "Music Gathering", 150, 360]].map(([f, n, top, w]) =>
+  ["p-sheet", "p-velvet"].map(p => `<div class="tile hdr ${p}"><div class="phone"><div class="hd">${etch(f, p, top, w)}
+  <div class="t" style="top:26px">${wordmark(FONT_A + ";font-size:38px", wholeO())}<div class="tg">carols in harmony, sung together</div></div></div></div>
+  <div class="lbl"><b>${n}</b>${p === "p-velvet" ? " · dark" : " · light"}</div></div>`).join("")).join("");
+
+// 3 · phones
+document.getElementById("phones").innerHTML = [
+  ["p-sheet", FONT_A, wholeO(), "Light · font A"], ["p-velvet", FONT_A, wholeO(), "Dark · font A"],
+  ["p-sheet", FONT_C, "", "Light · font C"], ["p-velvet", FONT_C, "", "Dark · font C"],
+].map(([cls, f, o, cap]) => `<div><div class="cap" style="margin:0 0 6px"><b>${cap}</b> · logo E3 · “Family at the Piano”</div>
+  ${homePhone(cls + " tall", f, `<div class="${cls}" style="width:100%;height:100%">${logoE(3, f === FONT_C ? "script" : "ps")}</div>`, etch("family_piano", cls, f === FONT_C ? 232 : 222, 340), o, 16)}</div>`).join("");
+
+// 4 · close up
+document.getElementById("close").innerHTML = ["p-sheet", "p-velvet"].map(p => `<div class="tile big ${p}"><img src="img/family_piano_${mode(p)}.webp" style="width:100%;display:block" alt="">
+  <div class="lbl"><b>Family at the Piano</b> · ${mode(p)}</div></div>`).join("");
+</script>
+</body>
+</html>

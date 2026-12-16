@@ -1,0 +1,87 @@
+/* Shared styles for the Parlour Song design mock-ups */
+  @font-face { font-family: "EB Garamond"; src: url(../app/assets/fonts/EBGaramond.ttf); font-weight: 400 800; }
+  @font-face { font-family: "EB Garamond"; src: url(../app/assets/fonts/EBGaramond-Italic.ttf); font-style: italic; font-weight: 400 800; }
+  @font-face { font-family: "Cinzel Decorative"; src: url(../app/assets/fonts/CinzelDecorative-Regular.ttf); }
+
+  /* ---------- the four palettes (each a class you can put on any tile or phone) ---------- */
+  .p-fire   { --paper:#21160f; --deep:#120b08; --card:#2b1d15; --ink:#f3e5cb; --soft:#c9b18f; --faint:#806b55; --rule:#3d2b20;
+              --accent:#e3ad55; --red:#cf4a4f; --green:#76a27a; --wood:#5b3523; --brass:#d7a74c; --flame:#ffd27a;
+              --S:#e27a6f; --A:#8fb889; --T:#e0b469; --B:#86a3c4; }
+  .p-card   { --paper:#f8f0e0; --deep:#ecdec1; --card:#fffaf0; --ink:#2a1f1a; --soft:#6d5a48; --faint:#b3a088; --rule:#e7d6b7;
+              --accent:#9b1f2b; --red:#9b1f2b; --green:#2f5b40; --wood:#6b3f27; --brass:#b88a2c; --flame:#f6b94a;
+              --S:#9b1f2b; --A:#3f6f4c; --T:#a8772e; --B:#3e5a78; }
+  .p-sheet  { --paper:#f2ead4; --deep:#e3d7b8; --card:#faf4e3; --ink:#1d2a22; --soft:#56604f; --faint:#a39e82; --rule:#ddd2b2;
+              --accent:#2c5c45; --red:#8a2a2a; --green:#2c5c45; --wood:#5a4127; --brass:#a3803c; --flame:#f2b54a;
+              --S:#8a2a2a; --A:#2c5c45; --T:#9b7334; --B:#34506b; }
+  .p-velvet { --paper:#26121a; --deep:#150a0f; --card:#311a23; --ink:#f4e3d4; --soft:#cfae9c; --faint:#8a6a66; --rule:#452630;
+              --accent:#e2bf6a; --red:#d4505e; --green:#7ea585; --wood:#4a2230; --brass:#d9b25f; --flame:#ffd88a;
+              --S:#e8828a; --A:#93ba95; --T:#e2bf6a; --B:#93a9cf; }
+
+  body { margin: 0; background: #d9cfbd; font-family: "EB Garamond", Georgia, serif; color: #2b221c; }
+  header.page { padding: 28px 24px 6px; max-width: 1240px; margin: auto; }
+  header.page h1 { font-weight: 500; margin: 0; } header.page p { margin: 6px 0 0; color: #5a4c40; max-width: 860px; }
+  section { max-width: 1240px; margin: 0 auto; padding: 8px 24px 28px; }
+  h2 { font-weight: 500; font-size: 24px; margin: 26px 0 4px; } h2 + p { margin: 0 0 14px; color: #5a4c40; max-width: 860px; }
+  .row { display: flex; flex-wrap: wrap; gap: 18px; }
+  .tile { background: linear-gradient(180deg, var(--paper), var(--deep)); color: var(--ink); border-radius: 18px; padding: 16px; width: 252px; box-shadow: 0 2px 10px rgba(0,0,0,.14); }
+  .tile svg { display: block; width: 100%; height: auto; }
+  .lbl { margin-top: 10px; font-size: 16.5px; } .lbl small { display: block; color: var(--soft); font-style: italic; font-size: 14px; line-height: 1.3; }
+  .icons { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+  .icons div { width: 48px; height: 48px; border-radius: 12px; overflow: hidden; } .icons div.c { border-radius: 50%; }
+  .icons div svg { width: 100%; height: 100%; }
+
+  /* palettes */
+  .sw { display: flex; gap: 6px; margin: 10px 0 4px; } .sw span { flex: 1; height: 34px; border-radius: 8px; border: 1px solid rgba(0,0,0,.12); }
+  .sw.parts span { height: 12px; border-radius: 6px; }
+  .pal h3 { font-weight: 500; margin: 0; font-size: 20px; } .pal p { margin: 4px 0 0; color: var(--soft); font-style: italic; font-size: 14.5px; line-height: 1.35; }
+  .pal .mini { margin-top: 10px; background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 10px 12px; }
+  .pal .mini b { font-weight: 500; } .pal .mini i { color: var(--soft); display: block; font-size: 14px; }
+  .pal .mini .btn { display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 999px; background: var(--accent); color: var(--card); font-size: 14px; }
+
+  /* fonts */
+  .spec { width: 380px; }
+  .spec .big { font-size: 40px; line-height: 1.1; text-align: center; margin: 8px 0 2px; }
+  .spec .tag { text-align: center; font-style: italic; color: var(--soft); }
+  .spec .body { margin-top: 10px; font-size: 17px; border-top: 1px solid var(--rule); padding-top: 8px; }
+
+  /* phones */
+  .phones { display: flex; flex-wrap: wrap; gap: 22px; }
+  .dir { margin-bottom: 30px; }
+  .dir h3 { font-weight: 500; font-size: 21px; margin: 0 0 2px; } .dir > p { margin: 0 0 12px; color: #5a4c40; max-width: 900px; }
+  .phone { width: 360px; height: 760px; border-radius: 30px; overflow: hidden; position: relative; color: var(--ink);
+           background: linear-gradient(180deg, var(--paper) 0%, var(--deep) 100%); box-shadow: 0 4px 18px rgba(0,0,0,.22); font-size: 17px; }
+  .phone .hd { position: relative; height: 330px; overflow: hidden; }
+  .phone .hd > svg.art { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .phone .hd .t { position: absolute; left: 0; right: 0; text-align: center; }
+  .phone .icn { position: absolute; top: 14px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--faint); display: grid; place-items: center; color: var(--accent); font-size: 17px; background: color-mix(in srgb, var(--card) 60%, transparent); }
+  .phone .wm { line-height: 1.02; }
+  .phone .tg { font-style: italic; color: var(--soft); font-size: 16px; margin-top: 6px; }
+  .phone .pills { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
+  .phone .pills span { padding: 4px 13px; border-radius: 999px; border: 1px solid var(--faint); font-size: 15px; }
+  .phone .pills span.on { background: var(--accent); border-color: var(--accent); color: var(--card); }
+  .phone .sec { text-align: center; color: var(--accent); letter-spacing: .16em; font-size: 13px; margin: 14px 0 8px; text-transform: uppercase; }
+  .phone .cardx { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; margin: 0 14px; padding: 2px 14px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  .phone .it { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--rule); }
+  .phone .it:first-child { border-top: none; }
+  .phone .it .nm { flex: 1; line-height: 1.15; } .phone .it .nm small { display: block; font-style: italic; color: var(--soft); font-size: 14.5px; }
+  .phone .go { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--faint); display: grid; place-items: center; color: var(--accent); font-size: 13px; flex: none; }
+  .phone .go.now { background: var(--accent); border-color: var(--accent); color: var(--card); }
+  .phone .best { font-size: 12px; color: var(--green); font-style: italic; margin-right: 2px; }
+  /* carol screen */
+  .phone .bar { padding: 10px 14px 8px; border-bottom: 1px solid var(--rule); background: color-mix(in srgb, var(--paper) 92%, transparent); }
+  .phone .bar .brand { text-align: center; font-size: 14px; letter-spacing: .1em; color: var(--soft); }
+  .phone .bar .rowb { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .phone .bar .rowb .c { flex: 1; text-align: center; line-height: 1.1; } .phone .bar .rowb .c b { font-weight: 500; font-size: 22px; display: block; }
+  .phone .bar .rowb .c i { color: var(--soft); font-size: 14.5px; }
+  .phone .rb { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--faint); display: grid; place-items: center; color: var(--accent); flex: none; font-size: 16px; }
+  .phone .chips { display: flex; gap: 6px; padding: 10px 12px 0; }
+  .phone .chip { flex: 1; text-align: center; border: 1px solid var(--rule); border-radius: 12px; padding: 5px 0 4px; font-size: 14px; background: var(--card); }
+  .phone .chip i { display: block; height: 4px; width: 30px; margin: 0 auto 4px; border-radius: 3px; }
+  .phone .chip.mine { border: 1.5px solid var(--accent); font-weight: 600; }
+  .phone .lane { display: block; margin: 4px auto 0; }
+  .phone .trans { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; align-items: center; padding: 10px 8px 16px;
+                  border-top: 1px solid var(--rule); background: color-mix(in srgb, var(--paper) 94%, transparent); }
+  .phone .trans div { text-align: center; font-style: italic; font-size: 12px; color: var(--soft); }
+  .phone .trans .o { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--faint); display: grid; place-items: center; color: var(--accent); margin: 0 auto 2px; font-style: normal; font-size: 15px; }
+  .phone .trans .play { width: 62px; height: 62px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; color: var(--card); font-size: 22px; margin-top: -24px; box-shadow: 0 3px 12px rgba(0,0,0,.25); }
+  .notice { background: #f3ead8; border: 1px solid #c9b796; border-radius: 12px; padding: 10px 14px; max-width: 900px; color: #4a3d31; font-size: 15.5px; }

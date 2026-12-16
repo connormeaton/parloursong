@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parlour Song — design ideas, round 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="design.css">
+<style>
+  .pairhead { display: flex; gap: 10px; align-items: baseline; }
+  .tile.w { width: 300px; } .tile.hdr { width: 330px; padding: 0; overflow: hidden; }
+  .tile.hdr .phone { width: 330px; height: 300px; border-radius: 0; box-shadow: none; }
+  .tile.hdr .phone .hd { height: 300px; }
+  .tile.hdr .lbl { padding: 0 14px 14px; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Parlour Song: design ideas, round 2</h1>
+  <p>Narrowed to your picks: palette 3 <b>Sheet music</b> for light mode and palette 4 <b>Plum velvet</b> for dark mode; font <b>A</b> (Cinzel Decorative) or
+     <b>C</b> (Pinyon Script); logo <b>E</b>, four voices on a staff. Below: more versions of the logo, more header backgrounds, then whole screens in both modes
+     and both fonts. Each option is shown light and dark.</p>
+</header>
+
+<section>
+  <h2>1 · Logo E, more versions</h2>
+  <p>All keep the idea of four voices, one note each, in the four part colours. The small icons show each as it would sit on a phone’s home screen.</p>
+  <div class="row" id="logos"></div>
+</section>
+
+<section>
+  <h2>2 · The name, in both fonts</h2>
+  <p>With font A the “O” of Parlour can be a whole note (as Sarum Schola puts its rose window in the O); the script of font C reads best as written.</p>
+  <div class="row" id="names"></div>
+</section>
+
+<section>
+  <h2>3 · Header backgrounds</h2>
+  <p>What sits behind the name at the top of the home page, fading into the page as Sarum Schola’s lancets do. HE is the place for a real Victorian engraving of a
+     family singing at the piano (see the note there).</p>
+  <div class="row" id="headers"></div>
+</section>
+
+<section>
+  <h2>4 · Whole screens</h2>
+  <p>Light (Sheet music) and dark (Plum velvet), each with font A and font C. The phone follows the system’s light or dark setting, with the moon button to switch.</p>
+  <div class="phones" id="phones"></div>
+</section>
+
+<script src="draw.js"></script>
+<script>
+const LOGOS = [
+  [1, "E1 · As before", "the garland staff with holly at each end"],
+  [2, "E2 · The hymn-book page", "a treble and bass staff joined by a brace, as hymns are printed for the piano: soprano and alto above, tenor and bass below, one chord"],
+  [3, "E3 · Staff wreath", "the five lines bent into a wreath, the four voices climbing round it, a bow at the foot, PS inside"],
+  [4, "E4 · Simple icon", "ivory staff and four rising notes on the accent colour; plainest, clearest at icon size"],
+  [5, "E5 · Candle notes", "each note’s stem is a lit candle in its part colour"],
+  [6, "E6 · Ribbon staff", "the staff hung like a garland between two red bows"],
+  [7, "E7 · Engraved", "one ink colour and fine lines in an oval frame, like a sheet-music cover; pairs with a line-drawn header"],
+  [8, "E8 · Wax seal", "the four notes pressed into red sealing wax, as on a Christmas letter"],
+];
+document.getElementById("logos").innerHTML = LOGOS.map(([v, n, d]) => ["p-sheet", "p-velvet"].map(p => `<div class="tile ${p}" style="width:200px">${logoE(v)}
+  <div class="lbl"><b>${n}</b>${p === "p-velvet" ? " · dark" : ""}<small>${d}</small></div>
+  <div class="icons"><div>${logoE(v)}</div><div class="c">${logoE(v)}</div><div style="background:var(--accent);padding:4px;box-sizing:border-box">${logoE(v)}</div></div></div>`).join("")).join("");
+
+// ---------- the name ----------
+const wholeO = () => `<svg viewBox="0 0 100 100" width="100%" height="100%"><ellipse cx="50" cy="54" rx="44" ry="33" transform="rotate(-22 50 54)" fill="none" stroke="var(--accent)" stroke-width="15"/></svg>`;
+const FONT_A = "font-family:'Cinzel Decorative';font-size:44px;letter-spacing:.04em", FONT_C = "font-family:'Pinyon Script';font-size:60px";
+document.getElementById("names").innerHTML = [["A", FONT_A, wholeO()], ["A", FONT_A, ""], ["C", FONT_C, ""]].map(([L, f, o]) => ["p-sheet", "p-velvet"].map(p => `<div class="tile ${p}" style="width:300px;text-align:center">
+  ${wordmark(f, o)}<div class="tg" style="font-style:italic;color:var(--soft);margin-top:6px">carols in harmony, sung together</div>
+  <div class="lbl" style="text-align:left"><b>${L}</b>${o ? " with the whole-note O" : ""}${p === "p-velvet" ? " · dark" : ""}</div></div>`).join("")).join("");
+
+// ---------- headers ----------
+function hdr(H, W = 360, Hh = 330) {
+  const fade = nid("fd"), msk = nid("mk");
+  let s = "";
+  if (H === "HA") { // the staff as garland swags across the top, Silent Night's first notes on it
+    const pts = [0, W / 2, W];
+    for (let i = 0; i < 2; i++) {
+      for (let j = 0; j < 5; j++) s += `<path d="M${pts[i]} ${30 + j*7} Q${(pts[i] + pts[i+1]) / 2} ${110 + j*7} ${pts[i+1]} ${30 + j*7}" stroke="var(--green)" stroke-width="1.8" fill="none" opacity=".85"/>`;
+      [[.18, 1.5], [.3, 1], [.42, 1.5], [.6, 3], [.78, 1.5], [.9, 1]].forEach(([t, ln], k) => { const x = pts[i] + (pts[i+1] - pts[i]) * t, y = 30 + 80 * 2 * t * (1 - t) + ln * 7;
+        s += note(x, y, `var(--${PARTS[(k + i) % 4]})`, { r: 7, len: 26, sw: 2 }); });
+    }
+    for (const x of pts) s += bow(Math.min(W - 18, Math.max(18, x)), 34, 15) + sprig(Math.min(W - 30, Math.max(30, x)), 26, .7, 90);
+  } else if (H === "HB") { // a Victorian sheet-music title page: double ruled border, corner ornaments, holly at the top
+    s += `<rect x="16" y="16" width="${W - 32}" height="${Hh + 40}" fill="none" stroke="var(--ink)" stroke-width="2.2"/><rect x="24" y="24" width="${W - 48}" height="${Hh + 40}" fill="none" stroke="var(--ink)" stroke-width=".8"/>`;
+    for (const [x, sx] of [[24, 1], [W - 24, -1]]) s += `<path d="M${x} 52 q${sx*26} 0 ${sx*28} -28 M${x + sx*8} 52 c${sx*10} -4,${sx*14} -14,${sx*12} -22" fill="none" stroke="var(--ink)" stroke-width="1"/><circle cx="${x + sx*16}" cy="40" r="2.5" fill="var(--red)"/>`;
+    s += `<path d="M${W/2 - 80} 52 Q${W/2} 30 ${W/2 + 80} 52" fill="none" stroke="var(--ink)" stroke-width="1"/>${sprig(W/2, 40, .95, 0)}`;
+  } else if (H === "HC") { // the upright piano drawn in ink lines, candles lit
+    const x = W/2 - 95, y = 150, w = 190, k = w / 100, L = `stroke="var(--ink)" fill="none" stroke-width="1.3"`;
+    s += `<rect x="${x - 6}" y="${y}" width="${w + 12}" height="${8}" ${L}/><rect x="${x}" y="${y + 8}" width="${w}" height="${150}" ${L}/>`;
+    for (let i = 0; i < 6; i++) { const ax = x + 16 + i * (w - 32) / 6, aw = (w - 32) / 6 - 4; s += `<path d="M${r1(ax)} ${y + 62} v-26 a${r1(aw/2)} ${r1(aw/2)} 0 0 1 ${r1(aw)} 0 v26" ${L}/>`;
+      for (let h = 0; h < 5; h++) s += `<line x1="${r1(ax + 2)}" x2="${r1(ax + aw - 2)}" y1="${y + 40 + h * 5}" y2="${y + 44 + h * 5}" stroke="var(--ink)" stroke-width=".5" opacity=".5"/>`; }
+    s += `<rect x="${x + 50}" y="${y + 50}" width="${w - 100}" height="24" fill="var(--card)" stroke="var(--ink)" stroke-width="1"/>${staff(x + 56, x + w - 56, y + 56, 3, "var(--ink)", .6)}
+      <rect x="${x - 4}" y="${y + 78}" width="${w + 8}" height="6" ${L}/><rect x="${x + 4}" y="${y + 84}" width="${w - 8}" height="16" ${L}/>`;
+    for (let i = 0; i < 28; i++) { const kx = x + 4 + i * (w - 8) / 28; s += `<line x1="${r1(kx)}" x2="${r1(kx)}" y1="${y + 84}" y2="${y + 100}" stroke="var(--ink)" stroke-width=".5"/>`;
+      if ([0, 1, 3, 4, 5].includes(i % 7)) s += `<rect x="${r1(kx + 3.5)}" y="${y + 84}" width="4" height="9" fill="var(--ink)"/>`; }
+    for (const [sx, d] of [[x + 10, -1], [x + w - 10, 1]]) s += `<path d="M${sx} ${y + 60} q${d*14} -4 ${d*12} -30" ${L} stroke-width="2"/><ellipse cx="${sx + d*12}" cy="${y + 30}" rx="8" ry="2.5" ${L}/>
+      ${candle(sx + d*12, y + 30, 26, 6, "var(--card)")}<rect x="${sx + d*12 - 3}" y="${y + 4}" width="6" height="26" fill="none" stroke="var(--ink)" stroke-width="1"/>`;
+  } else if (H === "HD") { // rays of light behind the name, holly in the corners: a Victorian Christmas card
+    for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; s += `<line x1="${W/2}" y1="150" x2="${r1(W/2 + 420 * Math.cos(a))}" y2="${r1(150 + 420 * Math.sin(a))}" stroke="var(--brass)" stroke-width="${i % 2 ? .8 : 2}" opacity=".35"/>`; }
+    s += `<circle cx="${W/2}" cy="150" r="120" fill="var(--paper)" opacity=".6"/>${sprig(30, 30, 1.2, 40)}${sprig(W - 30, 30, 1.2, 140)}${sprig(30, Hh - 60, 1, -40)}${sprig(W - 30, Hh - 60, 1, 220)}`;
+  } else if (H === "HE") { // placeholder for a real engraving of a family singing at the piano
+    s += `<rect x="20" y="20" width="${W - 40}" height="${Hh - 40}" fill="none" stroke="var(--faint)" stroke-width="1.5" stroke-dasharray="6 5"/>
+      <text x="${W/2}" y="${Hh/2 + 70}" text-anchor="middle" font-style="italic" font-size="15" fill="var(--soft)">a Victorian engraving of a family</text>
+      <text x="${W/2}" y="${Hh/2 + 90}" text-anchor="middle" font-style="italic" font-size="15" fill="var(--soft)">singing at the piano goes here</text>`;
+  }
+  return `<svg class="art" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="xMidYMin slice"><defs><linearGradient id="${fade}" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="white"/><stop offset="1" stop-color="black"/></linearGradient>
+    <mask id="${msk}"><rect width="${W}" height="${Hh}" fill="url(#${fade})"/></mask></defs><g mask="url(#${msk})">${s}</g></svg>`;
+}
+const HDRS = [
+  ["HA", "Garland staff", "two swags of staff hung from bows across the top, with the opening notes of Silent Night in the part colours", 128],
+  ["HB", "Sheet-music title page", "a ruled double border with corner flourishes and holly, like an engraved music cover", 92],
+  ["HC", "The piano, drawn in ink", "an upright piano in line drawing below the name, fretwork and candle sconces lit; it pairs with the engraved logo E7", 40],
+  ["HD", "Christmas-card rays", "rays of light from behind the name with holly in the corners, as on Victorian Christmas cards", 96],
+  ["HE", "Family at the piano", "the real thing: a 19th-century engraving, recoloured as ink lines (dark lines on ivory, cream lines on plum). Searching for a public-domain one now", 60],
+];
+document.getElementById("headers").innerHTML = HDRS.map(([H, n, d, top]) => ["p-sheet", "p-velvet"].map(p => `<div class="tile hdr ${p}"><div class="phone"><div class="hd">${hdr(H, 330, 300)}
+  <div class="t" style="top:${top}px">${wordmark(FONT_A + ";font-size:38px", wholeO())}<div class="tg">carols in harmony, sung together</div></div></div></div>
+  <div class="lbl"><b>${H}</b> ${n}${p === "p-velvet" ? " · dark" : ""}<small>${d}</small></div></div>`).join("")).join("");
+
+// ---------- whole screens ----------
+const logoBox = (cls, v) => `<div class="${cls}" style="width:100%;height:100%">${logoE(v)}</div>`;
+document.getElementById("phones").innerHTML = [
+  ["p-sheet", FONT_A + ";font-size:42px", 7, "HB", wholeO(), "Light · font A · logo E7 · header HB", 84],
+  ["p-velvet", FONT_A + ";font-size:42px", 2, "HD", wholeO(), "Dark · font A · logo E2 · header HD", 84],
+  ["p-sheet", FONT_C + ";font-size:50px", 6, "HD", "", "Light · font C · logo E6 · header HD", 58],
+  ["p-velvet", FONT_C + ";font-size:50px", 5, "HA", "", "Dark · font C · logo E5 · header HA", 96],
+].map(([cls, f, v, H, o, cap, top]) => `<div><div class="cap" style="margin:0 0 6px"><b>${cap}</b></div>${homePhone(cls, f, logoBox(cls, v), hdr(H), o, top)}</div>`).join("")
+  + `<div><div class="cap" style="margin:0 0 6px"><b>Singing · light · font A</b></div>${carolPhone("p-sheet", "font-family:'Cinzel Decorative'", "", hdr("HB", 360, 120))}</div>`
+  + `<div><div class="cap" style="margin:0 0 6px"><b>Singing · dark · font C</b></div>${carolPhone("p-velvet", "font-family:'Pinyon Script';font-size:30px", "", hdr("HD", 360, 120))}</div>`;
+</script>
+</body>
+</html>

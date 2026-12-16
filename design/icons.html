@@ -1,0 +1,8 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="design.css">
+<style>html,body{margin:0;background:transparent!important} #i{width:1024px;height:1024px;display:grid;place-items:center} #i svg{display:block}</style></head>
+<body><div id="i"></div><script src="draw.js"></script><script>
+const q = new URLSearchParams(location.search), pal = q.get("p") || "p-sheet", bg = q.get("bg") || "", k = +(q.get("k") || 86);
+const el = document.getElementById("i"); el.className = pal; el.style.background = bg || "transparent";
+el.innerHTML = logoE(3, "ps"); const s = el.querySelector("svg"); s.style.width = s.style.height = k + "%";
+document.fonts.ready.then(() => document.title = "ready");
+</script></body></html>

@@ -3,3 +3,4 @@ app/build/
 *.idsig
 # signing key: keep a private backup, never commit
 app/release.keystore
+.DS_Store

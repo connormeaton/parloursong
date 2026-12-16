@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parlour Song — design ideas, round 4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="design.css">
+<style>
+  .phone.tall { height: 700px; } .phone.tall .hd { height: 520px; }
+  .etch { position: absolute; left: 50%; transform: translateX(-50%); pointer-events: none;
+          -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%); mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%); }
+  .lamp { position: absolute; left: 0; right: 0; top: 200px; height: 340px; pointer-events: none;
+          background: radial-gradient(ellipse 46% 50% at 50% 46%, color-mix(in srgb, var(--accent) 34%, var(--paper)) 0%, color-mix(in srgb, var(--accent) 12%, var(--paper)) 45%, transparent 78%); }
+  .icon { border-radius: 22%; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+  .icon svg { width: 86%; height: 86%; }
+  .icons-row { display: flex; gap: 22px; align-items: flex-end; }
+  .icons-row .ic { text-align: center; font-size: 14px; color: var(--soft); font-style: italic; }
+  .homescreen { width: 300px; padding: 22px 18px; border-radius: 22px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 10px; }
+  .homescreen .app { text-align: center; font-size: 11px; font-family: -apple-system, system-ui, sans-serif; }
+  .homescreen .app .icon, .homescreen .app .fake { width: 54px; height: 54px; margin: 0 auto 4px; border-radius: 14px; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Parlour Song: design ideas, round 4</h1>
+  <p>Your picks: logo <b>E3 with PS</b>, font <b>C</b> (Pinyon Script), Sheet music for light mode and Plum velvet for dark. Below: the app icon (green for light,
+     plum for dark), and three calmer treatments of the engraving for dark mode, next to the round-3 version that was too much.</p>
+</header>
+
+<section>
+  <h2>New · your dark-mode images</h2>
+  <p>Your two new pictures, with the near-black background taken out so the plum shows through, and the empty space above the family trimmed (so the picture
+     is wider than tall and the songbook sits higher). <b>D4</b> is the newest (“Family at the Piano (1)”, sepia engraving); <b>D5</b> is “Vintage Family Piano
+     Ensemble”. D3 from below for comparison. In light mode, the candle picture you liked, and “Music Gathering” cropped the same way: it is the same scene as D4,
+     so light and dark would match.</p>
+  <div class="phones" id="newdark"></div>
+  <div class="phones" id="newlight" style="margin-top:22px"></div>
+</section>
+
+<section>
+  <h2>1 · The app icon</h2>
+  <p>The E3 wreath with PS, on bottle green (light) and on plum (dark), at the sizes a phone uses, and among other apps on a home screen.</p>
+  <div class="row" id="icons"></div>
+</section>
+
+<section>
+  <h2>2 · Dark mode, calmer</h2>
+  <p>The same picture, four ways. <b>Before</b> is round 3 (bright cream lines). <b>D1</b> keeps every line but dims it to soft brass. <b>D2</b> drops the light
+     hatching and keeps only the strong outlines, in dusty rose. <b>D3</b> turns it around: dark ink lines on a soft pool of lamplight, as if the family were
+     lit by the candle; the least white of all.</p>
+  <div class="phones" id="dark"></div>
+</section>
+
+<section>
+  <h2>3 · Light mode, for comparison</h2>
+  <div class="phones" id="light"></div>
+</section>
+
+<script src="draw.js"></script>
+<script>
+const FONT_C = "font-family:'Pinyon Script';font-size:54px";
+const icon = (cls, size) => `<div class="icon ${cls}" style="width:${size}px;height:${size}px;background:var(--accent)${cls === "p-velvet" ? ";background:#3a1a27" : ""}">${logoE(3, "ps")}</div>`;
+document.getElementById("icons").innerHTML = ["p-sheet", "p-velvet"].map(p => `<div class="tile ${p}" style="width:auto">
+  <div class="icons-row">${[180, 96, 60, 40].map(s => `<div class="ic">${icon(p, s)}<div>${s}px</div></div>`).join("")}</div>
+  <div class="lbl"><b>${p === "p-sheet" ? "Light · bottle green" : "Dark · plum"}</b></div></div>`).join("")
+  + ["p-sheet", "p-velvet"].map(p => `<div class="tile ${p}" style="width:auto;padding:0;background:${p === "p-sheet" ? "linear-gradient(160deg,#c9d6c2,#9fb3a7)" : "linear-gradient(160deg,#2a2230,#120d14)"}">
+  <div class="homescreen">${["Clock", "Photos", "Parlour Song", "Maps", "Mail", "Music", "Notes", "Weather"].map((n, i) => `<div class="app">${n === "Parlour Song" ? icon(p, 54) :
+    `<div class="fake" style="background:hsl(${i * 47} 45% ${p === "p-sheet" ? 62 : 38}%)"></div>`}<div style="color:${p === "p-sheet" ? "#1d2a22" : "#eee"}">${n}</div></div>`).join("")}</div></div>`).join("");
+
+const logo = cls => `<div class="${cls}" style="width:100%;height:100%">${logoE(3, "ps")}</div>`;
+const img = (f, top = 236, w = 340) => `<img class="etch" src="img/${f}.webp" style="top:${top}px;width:${w}px" alt="">`;
+document.getElementById("dark").innerHTML = [
+  ["Before (round 3)", img("family_piano_dark"), ""],
+  ["D1 · soft brass", img("family_piano_dark_brass"), ""],
+  ["D2 · fewer lines", img("family_piano_dark_sparse"), ""],
+  ["D3 · ink in lamplight", `<div class="lamp"></div>` + img("family_piano_dark_ink"), ""],
+].map(([cap, h]) => `<div><div class="cap" style="margin:0 0 6px"><b>${cap}</b></div>${homePhone("p-velvet tall", FONT_C, logo("p-velvet"), h, "", 16)}</div>`).join("");
+const ph = (cls, cap, h) => `<div><div class="cap" style="margin:0 0 6px"><b>${cap}</b></div>${homePhone(cls + " tall", FONT_C, logo(cls), h, "", 16)}</div>`;
+document.getElementById("newdark").innerHTML = [
+  ["D4 · newest (sepia engraving)", img("family_new_dark", 250, 340)],
+  ["D5 · “Ensemble” (flatter, more cream)", img("family_ensemble_dark", 250, 340)],
+  ["D3 · ink in lamplight (for comparison)", `<div class="lamp"></div>` + img("family_piano_dark_ink")],
+].map(([cap, h]) => ph("p-velvet", cap, h)).join("");
+document.getElementById("newlight").innerHTML = [
+  ["Light · the candle picture (as you liked it)", img("family_piano_light")],
+  ["Light · “Music Gathering”, matching D4", img("family_gathering_crop_light", 246, 340)],
+].map(([cap, h]) => ph("p-sheet", cap, h)).join("");
+document.getElementById("light").innerHTML = `<div><div class="cap" style="margin:0 0 6px"><b>Light · font C · E3 PS</b></div>${homePhone("p-sheet tall", FONT_C, logo("p-sheet"), img("family_piano_light"), "", 16)}</div>`;
+</script>
+</body>
+</html>

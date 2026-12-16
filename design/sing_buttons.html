@@ -1,0 +1,119 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parlour Song · singing page buttons</title>
+<style>
+  @font-face { font-family: "EB Garamond"; src: url(../app/assets/fonts/EBGaramond.ttf); font-weight: 400 800; }
+  @font-face { font-family: "EB Garamond"; src: url(../app/assets/fonts/EBGaramond-Italic.ttf); font-style: italic; font-weight: 400 800; }
+  .light { --paper:#f2ead4; --card:#faf4e3; --ink:#1d2a22; --soft:#56604f; --faint:#a39e82; --deep:#e3d7b8; --rule:#ddd2b2;
+           --accent:#2c5c45; --shadow:rgba(80,70,40,.16); --onbar:#fffaf0; --S:#8a2a2a; --A:#2c5c45; --T:#9b7334; --B:#34506b; }
+  .dark  { --paper:#26121a; --card:#311a23; --ink:#f4e3d4; --soft:#cfae9c; --faint:#8a6a66; --deep:#150a0f; --rule:#452630;
+           --accent:#e2bf6a; --shadow:rgba(0,0,0,.4); --onbar:#24101a; --S:#e8828a; --A:#93ba95; --T:#e2bf6a; --B:#93a9cf; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #d9cfbd; font-family: "EB Garamond", Georgia, serif; color: #2b221c; }
+  header { max-width: 1700px; margin: auto; padding: 26px 20px 4px; display: flex; gap: 20px; align-items: end; flex-wrap: wrap; }
+  header h1 { font-weight: 500; margin: 0; font-size: 30px; } header p { margin: 4px 0 0; color: #5a4c40; max-width: 920px; font-size: 17px; }
+  header button { font: inherit; padding: 6px 16px; border-radius: 999px; border: 1px solid #8a7a66; background: #f3ead8; cursor: pointer; }
+  .grid { max-width: 1700px; margin: auto; padding: 16px 20px 40px; display: flex; flex-wrap: wrap; gap: 30px 20px; }
+  .opt { width: 390px; } .opt h2 { font-weight: 500; font-size: 21px; margin: 0; } .opt h2 b { color: #8a2a2a; font-weight: 600; margin-right: 6px; }
+  .opt > p { margin: 2px 0 10px; color: #5a4c40; font-size: 15px; line-height: 1.35; min-height: 62px; }
+  .phone { width: 390px; height: 844px; border-radius: 34px; overflow: hidden; position: relative; color: var(--ink); user-select: none; -webkit-user-select: none;
+           background: linear-gradient(180deg, var(--paper), var(--deep)); box-shadow: 0 6px 22px rgba(0,0,0,.24); font-size: 17px; }
+  .phone .topclip { height: 650px; overflow: hidden; } .phone .topclip img { display: block; width: 390px; height: 844px; }
+  .phone.light .dk, .phone.dark .lt { display: none !important; }
+  .phone button { font-family: inherit; color: inherit; cursor: pointer; border: none; background: none; padding: 0; }
+  .bot { position: absolute; left: 0; right: 0; top: 650px; bottom: 0; display: flex; flex-direction: column; }
+
+  /* the voice row as it is now */
+  .voices { display: flex; gap: 6px; justify-content: center; margin: 14px 16px 0; }
+  .vchip { flex: 1; max-width: 92px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 7px 4px 6px; background: var(--card) !important; border: 1px solid var(--rule) !important; border-radius: 14px; font-size: 15px; color: var(--ink); box-shadow: 0 2px 6px var(--shadow); }
+  .vchip .sw { width: 34px; height: 5px; border-radius: 3px; }
+  .vchip.mine { border: 1.5px solid var(--pc) !important; font-weight: 600; }
+  .vchip .mel { font-size: 11px; font-style: italic; font-weight: 400; color: var(--pc); line-height: 1; margin-top: -2px; }
+
+  .bar { display: flex; align-items: center; justify-content: center; gap: 14px; margin: auto 18px 22px; }
+  .play { width: 68px; height: 68px; border-radius: 50%; background: var(--accent) !important; color: var(--onbar) !important; display: grid; place-items: center; box-shadow: 0 4px 14px var(--shadow); flex: none; }
+  .play svg { width: 26px; height: 26px; fill: currentColor; margin-left: 4px; }
+  .rst { width: 50px; height: 50px; border-radius: 50%; background: var(--card) !important; border: 1px solid var(--faint) !important; color: var(--soft) !important; display: grid; place-items: center; box-shadow: 0 2px 6px var(--shadow); flex: none; }
+  .rst svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* the part button */
+  .pill { display: flex; align-items: center; gap: 10px; background: var(--card) !important; border: 1px solid var(--faint) !important; border-radius: 999px; padding: 6px 16px 6px 8px !important; box-shadow: 0 2px 6px var(--shadow); text-align: left; height: 54px; }
+  .pill .ma { width: 40px; height: 40px; flex: none; }
+  .pill b { display: block; font-weight: 600; font-size: 17px; line-height: 1.1; } .pill small { display: block; font-size: 13.5px; color: var(--soft); font-style: italic; line-height: 1.1; }
+  .pill .chev { margin-left: 2px; color: var(--soft); font-size: 13px; }
+
+  /* B: first visit */
+  .pill.first { background: var(--accent) !important; border-color: var(--accent) !important; color: var(--onbar); position: relative; }
+  .pill.first small { color: color-mix(in srgb, var(--onbar) 80%, transparent); }
+  .pill.first::after { content: ""; position: absolute; inset: -6px; border-radius: 999px; border: 2px solid var(--accent); animation: ring 1.8s ease-out infinite; }
+  @keyframes ring { 0% { opacity: .8; transform: scale(.96); } 100% { opacity: 0; transform: scale(1.12); } }
+  .tip { position: absolute; left: 24px; bottom: 96px; background: var(--ink); color: var(--card); font-size: 15px; padding: 8px 14px; border-radius: 12px; box-shadow: 0 4px 12px var(--shadow); }
+  .tip::after { content: ""; position: absolute; left: 46px; bottom: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: var(--ink); }
+
+  /* C: one wide card */
+  .card { margin: 10px 16px 0; display: flex; align-items: center; gap: 12px; background: var(--card) !important; border: 1px solid var(--rule) !important; border-radius: 20px; padding: 8px 16px 8px 10px !important; box-shadow: 0 2px 8px var(--shadow); text-align: left; }
+  .card .ma { width: 76px; height: 50px; flex: none; }
+  .card .tx { flex: 1; } .card b { display: block; font-weight: 600; font-size: 19px; } .card small { display: block; font-size: 14px; color: var(--soft); font-style: italic; }
+  .card .chev { color: var(--soft); font-size: 22px; }
+
+  /* D: a drawer peeking up */
+  .drawer { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: var(--card); border-radius: 22px 22px 0 0; box-shadow: 0 -4px 18px var(--shadow); display: flex; flex-direction: column; cursor: pointer; }
+  .drawer .grab { width: 44px; height: 5px; border-radius: 3px; background: var(--rule); margin: 9px auto 6px; }
+  .drawer .row { display: flex; align-items: center; gap: 12px; padding: 0 20px; }
+  .drawer .ma { width: 56px; height: 36px; } .drawer b { font-weight: 600; font-size: 18px; } .drawer small { color: var(--soft); font-style: italic; font-size: 14px; margin-left: 6px; }
+  .drawer .up { margin-left: auto; color: var(--soft); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
+  .drawer .up svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+  .notes { max-width: 1700px; margin: auto; padding: 0 20px 40px; color: #5a4c40; font-size: 16px; }
+</style></head>
+<body>
+<header>
+  <div><h1>Singing page buttons</h1>
+  <p>The music above is the real app. Only the controls underneath change. "⟲ top" is now just the restart arrow. Each phone shows a different way to invite people to set up their part. Tap the part button (or card, or drawer) to see it update: the first-visit nudge goes away and the part changes.</p></div>
+  <button onclick="document.querySelectorAll('.phone').forEach(p => { p.classList.toggle('dark'); p.classList.toggle('light'); })">Light / dark</button>
+</header>
+<div class="grid" id="grid"></div>
+<div class="notes">In the app, tapping any of these opens the part, mix, speed, key and chords page you already have.</div>
+<script>
+const PLAY = '<svg viewBox="0 0 24 24"><path d="M6 3.5v17l15-8.5z"/></svg>';
+const RESTART = '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>';
+const UP = '<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>';
+const PARTS = { S: "Soprano", A: "Alto", T: "Tenor", B: "Bass" }, ORDER = ["S", "A", "T", "B"];
+// a tiny choir arc: your section lifted and filled, the others pale (no part yet: all pale)
+function miniArc(part, w = 40, h = 40) {
+  const R1 = 18, R0 = 6, CX = 20, CY = 21, ang = (i, f) => Math.PI * (1 + (i + f) / 4), P = (r, a, dx = 0, dy = 0) => `${(CX + dx + r * Math.cos(a)).toFixed(2)} ${(CY + dy + r * Math.sin(a)).toFixed(2)}`;
+  let g = "";
+  ORDER.forEach((k, i) => { const on = k === part, mid = ang(i, .5), dx = on ? 2.2 * Math.cos(mid) : 0, dy = on ? 2.2 * Math.sin(mid) : 0, a0 = ang(i, 0) + .05, a1 = ang(i, 1) - .05;
+    g += `<path d="M${P(R0, a0, dx, dy)} L${P(R1, a0, dx, dy)} A${R1} ${R1} 0 0 1 ${P(R1, a1, dx, dy)} L${P(R0, a1, dx, dy)} A${R0} ${R0} 0 0 0 ${P(R0, a0, dx, dy)}Z" fill="${on ? `var(--${k})` : `color-mix(in srgb, var(--${k}) ${part ? 28 : 45}%, var(--card))`}"/>`; });
+  return `<svg class="ma" viewBox="0 0 40 24" style="width:${w}px;height:${h * .6}px">${g}</svg>`;
+}
+const S = {};
+function opt(id, title, blurb, draw, first = false) {
+  S[id] = { part: first ? null : "T", first };
+  const d = document.createElement("div"); d.className = "opt";
+  d.innerHTML = `<h2><b>${id}</b>${title}</h2><p>${blurb}</p><div class="phone light" id="ph${id}"></div>`; grid.appendChild(d); render(id);
+  S[id].draw = draw; render(id);
+}
+function render(id) { const s = S[id]; if (!s.draw) return;
+  document.getElementById("ph" + id).innerHTML = `<div class="topclip"><img class="lt" src="img/song_full_light.png"><img class="dk" src="img/song_full_dark.png"></div><div class="bot">${s.draw(s, id)}</div>`; }
+function tapPart(id) { const s = S[id]; s.first = false; s.part = ORDER[(ORDER.indexOf(s.part || "S") + 1) % 4]; render(id); }
+const voices = s => `<div class="voices">${ORDER.map(k => `<button class="vchip ${k === s.part ? "mine" : ""}" style="--pc:var(--${k})"><span class="sw" style="background:var(--${k})"></span>${PARTS[k].toLowerCase()}${k === s.part ? '<span class="mel">your part</span>' : k === "S" ? '<span class="mel">♪ melody</span>' : ""}</button>`).join("")}</div>`;
+const pill = (s, id) => s.first || !s.part
+  ? `<button class="pill first" onclick="tapPart('${id}')">${miniArc(null)}<span><b>Choose your part</b><small>and the key and speed</small></span></button>`
+  : `<button class="pill" onclick="tapPart('${id}')">${miniArc(s.part)}<span><b>${PARTS[s.part]}</b><small>B♭ · slow</small></span><span class="chev">▲</span></button>`;
+const rst = `<button class="rst" aria-label="back to the start">${RESTART}</button>`, play = `<button class="play" aria-label="play">${PLAY}</button>`;
+
+opt("A", "Part pill with a little choir", "The left button shows a tiny version of the choir arc with your section lit, then your part, key and speed. The ▲ hints that it opens a page. Play sits in the middle and the restart arrow on the right.", (s, id) =>
+  `${voices(s)}<div class="bar">${pill(s, id)}${play}${rst}</div>`);
+
+opt("B", "First visit: a nudge", "The same, but until you've chosen a part the button is filled in, says \"Choose your part\" and gently pulses, with a one-time tip above it. After the first tap it looks like A. Tap it to see.", (s, id) =>
+  `${voices(s)}${s.first ? '<div class="tip">Start here: pick your part</div>' : ""}<div class="bar">${pill(s, id)}${play}${rst}</div>`, true);
+
+opt("C", "One card for your part", "The four voice buttons are gone, since the panel now has a slider and mute for each part. Instead there's one wide card with the choir, your part, and the key and speed, which is easy to see as the place to set things up. Restart and play sit below.", (s, id) =>
+  `<button class="card" onclick="tapPart('${id}')">${miniArc(s.part, 76, 80)}<span class="tx"><b>${s.part ? "You sing " + PARTS[s.part].toLowerCase() : "Choose your part"}</b><small>B♭ · slow · chords shown · tap to change</small></span><span class="chev">›</span></button>
+   <div class="bar" style="gap:28px">${rst}${play}<span style="width:50px"></span></div>`);
+
+opt("D", "A drawer that peeks up", "Your part sits in a drawer peeking up from the bottom of the screen, with a handle, like a sheet you can pull up. Tap it or swipe up to open the panel. Play and restart float just above it.", (s, id) =>
+  `${voices(s)}<div class="bar" style="margin-bottom:104px">${rst}${play}<span style="width:50px"></span></div>
+   <div class="drawer" onclick="tapPart('${id}')"><div class="grab"></div><div class="row">${miniArc(s.part, 56, 60)}<span><b>${PARTS[s.part]}</b><small>B♭ · slow</small></span><span class="up">${UP}set up</span></div></div>`);
+</script>
+</body></html>

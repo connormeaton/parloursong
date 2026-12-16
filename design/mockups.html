@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parlour Song — design ideas</title>
+<!-- candidate display fonts, for this review page only (all free / OFL on Google Fonts) -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display+SC:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&family=Pinyon+Script&family=UnifrakturMaguntia&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Abril+Fatface&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="design.css">
+</head>
+<body>
+<header class="page">
+  <h1>Parlour Song: design ideas</h1>
+  <p>Mock-ups to review; none of this is in the app yet. The structure is borrowed from Sarum Schola (header art that fades into the page, a wordmark
+     with a picture set into the “O”, an italic tagline, pill toggles, cards with small capital headings, a slim top bar and a labelled transport bar with a
+     big play button), dressed for a Victorian Christmas round the piano: candlelight, holly, mahogany, sheet music. Pick favourites by letter or number;
+     mixing (say, palette 2 with header H3 and logo C) is fine.</p>
+</header>
+
+<section>
+  <h2>1 · Palettes</h2>
+  <p>Two dark, two light. The four small stripes are the colours of the four parts (soprano, alto, tenor, bass) in that palette.</p>
+  <div class="row" id="palettes"></div>
+</section>
+
+<section>
+  <h2>2 · Fonts for the name</h2>
+  <p>The body text stays EB Garamond (shared with Sarum Schola and very readable on a phone); these are the choices for the “Parlour Song” wordmark and headings. All free to bundle in the app.</p>
+  <div class="row" id="fonts"></div>
+</section>
+
+<section>
+  <h2>3 · Logos / app icons</h2>
+  <p>Each is shown on a light and a dark palette. The icon row underneath shows it small, as on a phone’s home screen.</p>
+  <div class="row" id="logos"></div>
+</section>
+
+<section>
+  <h2>4 · Home-page headers</h2>
+  <p>The picture behind the name at the top of the home page, like Sarum Schola’s lancet windows: full width, fading into the page.</p>
+  <div class="row" id="headers"></div>
+</section>
+
+<section>
+  <h2>5 · Three complete directions</h2>
+  <p>Each puts a palette, a font, a logo and a header together: the home page (left) and singing a carol (right).</p>
+  <div id="dirs"></div>
+</section>
+
+<section>
+  <div class="notice">Mock-up only: the carol list, scores and the karaoke strip are drawn to show the look, not live. The transport bar on the carol page
+  mirrors Sarum Schola’s (part · back · play · forward · next carol); everything the current app does would stay, just rearranged.</div>
+</section>
+
+<script src="draw.js"></script>
+<script>
+// ================= 1 · palettes =================
+const PALS = [
+  ["fire", "1 · Firelight", "dark", "Walnut and candle gold, with holly red and evergreen: the room after the lamps are lowered and the candles lit. Closest to Sarum Schola’s dark mode."],
+  ["card", "2 · Christmas card", "light", "Cream card stock, holly red and deep evergreen with a touch of gold leaf, like a Victorian greeting card."],
+  ["sheet", "3 · Sheet music", "light", "Aged ivory paper with bottle green and oxblood, like an engraved music cover from a piano stool."],
+  ["velvet", "4 · Plum velvet", "dark", "Deep plum and brass: the parlour curtains and the piano’s candle sconces. Richer and more festive than Firelight."],
+];
+document.getElementById("palettes").innerHTML = PALS.map(([k, n, m, d]) => `<div class="tile pal p-${k}">
+  <h3>${n} <small style="font-size:14px;color:var(--soft);font-style:italic">· ${m}</small></h3>
+  <div class="sw">${["paper", "card", "ink", "accent", "red", "green", "brass"].map(v => `<span style="background:var(--${v})" title="${v}"></span>`).join("")}</div>
+  <div class="sw parts">${["S", "A", "T", "B"].map(v => `<span style="background:var(--${v})"></span>`).join("")}</div>
+  <p>${d}</p>
+  <div class="mini"><b>Silent Night</b><i>Gruber, 1818 · in F · you sing alto</i><span class="btn">▶ sing</span></div></div>`).join("");
+
+// ================= 2 · fonts =================
+const FONTS = [
+  ["A", "Cinzel Decorative", "font-family:'Cinzel Decorative'; font-size:38px", "Parlour Song", "What Parlour Song uses now, and what Sarum Schola uses: Roman capitals with flourishes. Ties the two apps together, but reads more church than parlour."],
+  ["B", "Playfair Display SC", "font-family:'Playfair Display SC'; font-weight:700; letter-spacing:.03em", "Parlour Song", "High-contrast Victorian display capitals, like a theatre bill or a piano maker’s nameboard. Elegant, very legible small."],
+  ["C", "Pinyon Script", "font-family:'Pinyon Script'; font-size:50px", "Parlour Song", "Copperplate script, as on a Christmas card or a calling card. The most festive and warm; needs a plainer font for headings."],
+  ["D", "UnifrakturMaguntia", "font-family:'UnifrakturMaguntia'; font-size:44px", "Parlour Song", "Blackletter, as on Victorian carol books and “A Merry Christmas” cards. Very seasonal; harder to read, so for the name only."],
+  ["E", "IM Fell English SC", "font-family:'IM Fell English SC'; font-size:42px", "Parlour Song", "A real 17th-century type, slightly uneven like old printing. Homely and antique rather than grand."],
+  ["F", "Abril Fatface", "font-family:'Abril Fatface'; font-size:40px", "Parlour Song", "Bold Victorian poster type (a “fat face”), as on music-hall bills. Confident and festive; the loudest option."],
+];
+document.getElementById("fonts").innerHTML = FONTS.map(([L, n, css, t, d], i) => `<div class="tile spec ${i % 2 ? "p-fire" : "p-card"}">
+  <div class="lbl" style="margin:0"><b>${L}</b> ${n}</div>
+  <div class="big" style="${css}">${t}</div><div class="tag">carols in harmony, sung together</div>
+  <div class="body"><span style="${css.replace(/font-size:[^;]*;?/, "")}; font-size:22px">Silent Night</span> <i style="color:var(--soft)">· Gruber, 1818</i><br>
+  Silent night, holy night, all is calm, all is bright.</div>
+  <div class="lbl"><small>${d}</small></div></div>`).join("");
+
+// ================= 3 · logos =================
+function logoSvg(L, dark) {
+  const bg = "var(--paper)";
+  if (L === "A") // four candles, one per voice, rising like a chord, in a holly ring
+    return `<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="96" fill="${bg}" stroke="var(--brass)" stroke-width="3"/>
+      ${wreath(100, 104, 72, 26, false)}
+      <rect x="52" y="150" width="96" height="7" rx="3" fill="var(--brass)"/>
+      ${candle(66, 150, 38, 13, "var(--B)")}${candle(88, 150, 50, 13, "var(--T)")}${candle(110, 150, 62, 13, "var(--A)")}${candle(132, 150, 74, 13, "var(--S)")}</svg>`;
+  if (L === "B") // a holly wreath with an upright piano inside
+    return `<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="96" fill="${bg}"/>${wreath(100, 96, 76, 28)}${piano(58, 58, 84)}</svg>`;
+  if (L === "C") // the singers' lantern with a sprig of holly
+    return `<svg viewBox="0 0 200 200"><rect x="6" y="6" width="188" height="188" rx="40" fill="${bg}" stroke="var(--brass)" stroke-width="3"/>
+      <path d="M100 6 V30" stroke="var(--brass)" stroke-width="3"/>${lantern(100, 26, 150)}${sprig(132, 54, 1.25, 10)}</svg>`;
+  if (L === "D") // a cameo: oval frame, treble clef and holly — a Victorian brooch
+    return `<svg viewBox="0 0 200 200"><ellipse cx="100" cy="100" rx="78" ry="94" fill="var(--brass)"/>
+      <ellipse cx="100" cy="100" rx="70" ry="86" fill="var(--accent)"/>
+      <ellipse cx="100" cy="100" rx="62" ry="78" fill="${bg}"/>
+      ${[...Array(28)].map((_, i) => { const a = i / 28 * Math.PI * 2; return `<circle cx="${r1(100 + 74*Math.cos(a))}" cy="${r1(100 + 90*Math.sin(a))}" r="3" fill="color-mix(in srgb, var(--brass) 70%, white)"/>`; }).join("")}
+      ${clef(76, 34, 112, "var(--ink)")}${sprig(118, 148, 1.15, -20)}</svg>`;
+  if (L === "E") // four voices as four notes on a garland-swagged staff
+    return `<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="96" fill="${bg}" stroke="var(--accent)" stroke-width="4"/>
+      ${[0, 1, 2, 3, 4].map(j => `<path d="M24 ${82 + j*11} Q100 ${102 + j*11} 176 ${82 + j*11}" stroke="var(--soft)" stroke-width="1.6" fill="none"/>`).join("")}
+      ${[["B", 52, 128], ["T", 82, 112], ["A", 116, 100], ["S", 148, 82]].map(([v, x, y]) => `<ellipse cx="${x}" cy="${y}" rx="11" ry="8" transform="rotate(-20 ${x} ${y})" fill="var(--${v})"/><line x1="${x + 10}" y1="${y - 2}" x2="${x + 10}" y2="${y - 44}" stroke="var(--${v})" stroke-width="3"/>`).join("")}
+      ${sprig(30, 60, 1, -30)}${sprig(170, 60, 1, 210)}</svg>`;
+  if (L === "F") // monogram P S in a wreath
+    return `<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="96" fill="${bg}"/>${wreath(100, 96, 74, 30)}
+      <text x="100" y="120" text-anchor="middle" font-family="Pinyon Script" font-size="66" fill="var(--accent)">P<tspan dx="8">S</tspan></text></svg>`;
+}
+const LOGOS = [
+  ["A", "Four candles", "one candle for each voice, in the part colours, rising like a chord, in a ring of holly"],
+  ["B", "Piano in a wreath", "an upright piano with candle sconces and sheet music, framed by a holly wreath with a red bow"],
+  ["C", "The carollers’ lantern", "the lantern carried by waits and carol singers, glowing, with a sprig of holly"],
+  ["D", "Cameo brooch", "a Victorian oval cameo: gilt beading, a treble clef and holly"],
+  ["E", "Four voices on a staff", "four notes, one per part, on a staff that swags like a garland"],
+  ["F", "Monogram in a wreath", "a copperplate PS in a holly wreath, like a seal on a Christmas card"],
+];
+document.getElementById("logos").innerHTML = LOGOS.map(([L, n, d]) => ["p-card", "p-fire"].map(p => `<div class="tile ${p}" style="width:200px">${logoSvg(L)}
+  <div class="lbl"><b>${L}${p === "p-fire" ? " · dark" : ""}</b> ${n}<small>${d}</small></div>
+  <div class="icons"><div>${logoSvg(L)}</div><div class="c">${logoSvg(L)}</div><div style="background:var(--accent);padding:4px;box-sizing:border-box">${logoSvg(L)}</div></div></div>`).join("")).join("");
+
+// ================= 4 · headers =================
+function headerArt(H, W = 360, Hh = 330) {
+  const fade = nid("fd"), msk = nid("mk");
+  const defs = `<defs><linearGradient id="${fade}" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="white"/><stop offset="1" stop-color="black"/></linearGradient>
+     <mask id="${msk}"><rect width="${W}" height="${Hh}" fill="url(#${fade})"/></mask></defs>`;
+  let s = "";
+  if (H === "H1") { // the piano front: fretwork arches across the top, brass sconces with candles at each side
+    s += `<rect width="${W}" height="${Hh}" fill="color-mix(in srgb, var(--wood) 55%, var(--paper))"/>`;
+    const n = 7, aw = W / n;
+    for (let i = 0; i < n; i++) s += `<path d="M${r1(i*aw + 6)} ${Hh} V70 a${r1(aw/2 - 6)} ${r1(aw/2 - 6)} 0 0 1 ${r1(aw - 12)} 0 V${Hh}" fill="color-mix(in srgb, var(--red) 22%, var(--paper))" stroke="color-mix(in srgb, var(--brass) 70%, var(--wood))" stroke-width="2.5"/>
+       <path d="M${r1(i*aw + aw/2)} 52 v${Hh}" stroke="color-mix(in srgb, var(--brass) 30%, transparent)" stroke-width="1"/>`;
+    for (const x of [34, W - 34]) s += `<path d="M${x} 190 q${x < W/2 ? -10 : 10} -6 ${x < W/2 ? -4 : 4} -40" stroke="var(--brass)" stroke-width="4" fill="none"/>
+       <ellipse cx="${x + (x < W/2 ? -4 : 4)}" cy="150" rx="13" ry="4" fill="var(--brass)"/>${candle(x + (x < W/2 ? -4 : 4), 150, 46, 11, "#f6eedb")}`;
+  } else if (H === "H2") { // garland swags with red bows hung across the top, sprigs of holly
+    const pts = [0, W / 3, 2 * W / 3, W];
+    for (let i = 0; i < 3; i++) { const a = pts[i], b = pts[i + 1], sag = 66;
+      for (let t = 0; t <= 1.0001; t += 0.04) { const x = a + (b - a) * t, y = 26 + sag * 4 * t * (1 - t);
+        s += `<g transform="translate(${r1(x)} ${r1(y)}) rotate(${r1(t * 300)})">${hollyLeaf(19, t*25 % 2 < 1 ? "var(--green)" : "color-mix(in srgb, var(--green) 70%, black)")}</g>`;
+        if (Math.round(t * 25) % 6 === 3) s += berries(x, y + 4, 2.8); } }
+    for (const x of pts) { const xx = Math.min(W - 16, Math.max(16, x));
+      s += `<path d="M${xx} 26 c-16 -14,-22 4,0 0 c16 -14,22 4,0 0" fill="var(--red)"/><path d="M${xx - 2} 28 l-8 26 M${xx + 2} 28 l8 26" stroke="var(--red)" stroke-width="5" stroke-linecap="round"/>`; }
+    s += `<g opacity=".18">${[...Array(26)].map((_, i) => `<circle cx="${(i * 97) % W}" cy="${110 + (i * 53) % 200}" r="${1 + i % 3}" fill="var(--ink)"/>`).join("")}</g>`;
+  } else if (H === "H3") { // damask wallpaper behind a picture rail, a framed oval portrait of the piano
+    const pid = nid("dm");
+    s += `<defs><pattern id="${pid}" width="44" height="60" patternUnits="userSpaceOnUse"><path d="M22 6 C30 16,34 22,22 30 C10 22,14 16,22 6Z M22 30 C34 36,32 48,22 54 C12 48,10 36,22 30Z M0 30 C6 26,8 22,6 16 M44 30 C38 26,36 22,38 16" fill="none" stroke="color-mix(in srgb, var(--accent) 30%, transparent)" stroke-width="1.6"/></pattern></defs>
+      <rect width="${W}" height="${Hh}" fill="url(#${pid})"/><rect y="0" width="${W}" height="10" fill="color-mix(in srgb, var(--wood) 70%, var(--paper))"/>
+      <rect y="10" width="${W}" height="3" fill="var(--brass)"/>`;
+  } else if (H === "H4") { // a frosted sash window at night, a candle on the sill
+    const wx = W/2 - 90, wy = 18, ww = 180, wh = 250;
+    s += `<rect x="${wx - 8}" y="${wy - 8}" width="${ww + 16}" height="${wh + 16}" fill="var(--wood)" rx="4"/>
+      <rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" fill="color-mix(in srgb, #1d2c45 80%, var(--paper))"/>
+      ${[...Array(30)].map((_, i) => `<circle cx="${r1(wx + (i * 61) % ww)}" cy="${r1(wy + (i * 37) % wh)}" r="${1 + i % 2}" fill="#fff" opacity=".8"/>`).join("")}
+      <path d="M${wx} ${wy + wh - 20} q30 -14 60 -4 t60 -2 t60 -6 V${wy + wh} H${wx}Z" fill="#f4f1ea" opacity=".9"/>
+      <path d="M${W/2} ${wy} V${wy + wh} M${wx} ${wy + wh/2} H${wx + ww} M${wx} ${wy + wh/4} H${wx + ww} M${wx} ${wy + 3*wh/4} H${wx + ww}" stroke="var(--wood)" stroke-width="6"/>
+      <rect x="${wx - 20}" y="${wy + wh + 6}" width="${ww + 40}" height="10" fill="var(--wood)"/>${candle(wx + ww - 18, wy + wh + 6, 36, 10, "#f6eedb")}${sprig(wx + 22, wy + wh + 2, .9, 0)}`;
+  }
+  return `<svg class="art" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="xMidYMin slice">${defs}<g mask="url(#${msk})">${s}</g></svg>`;
+}
+const HEADERS = [
+  ["H1", "The piano front", "fretwork arches backed with red silk across the top, as on a Victorian upright, and the two brass candle sconces lit either side"],
+  ["H2", "Garland and bows", "swags of holly hung across the top with red bows, a little snow falling below"],
+  ["H3", "Damask wallpaper", "a quiet patterned wallpaper under a brass picture rail: the parlour wall"],
+  ["H4", "Frosted window", "a sash window on a snowy night, a candle and holly on the sill"],
+];
+const miniO = () => `<svg viewBox="0 0 200 200" width="100%" height="100%">${wreath(100, 96, 70, 22)}</svg>`;
+document.getElementById("headers").innerHTML = HEADERS.map(([H, n, d]) => ["p-card", "p-fire"].map(p => `<div class="tile ${p}" style="width:290px;padding:0;overflow:hidden">
+  <div class="phone" style="width:290px;height:280px;border-radius:0;box-shadow:none"><div class="hd" style="height:280px">${headerArt(H, 290, 280)}
+  <div class="t" style="top:${H === "H4" ? 64 : 88}px">${wordmark("font-family:'Playfair Display SC';font-weight:700;font-size:36px;" + (H === "H4" ? "color:#f6eedb;text-shadow:0 2px 6px rgba(0,0,0,.6)" : ""), miniO())}
+  <div class="tg" ${H === "H4" ? `style="color:#f1e6cf"` : ""}>carols in harmony, sung together</div></div></div></div>
+  <div style="padding:0 14px 14px" class="lbl"><b>${H}${p === "p-fire" ? " · dark" : ""}</b> ${n}<small>${d}</small></div></div>`).join("")).join("");
+
+// ================= 5 · directions =================
+const DIRS = [
+  ["I · Firelit parlour", "Palette 1 (Firelight, dark) · font B (Playfair Display SC) · logo A (four candles) · header H1 (the piano front). The closest cousin to Sarum Schola: dark by default, glowing, the piano’s fretwork playing the part of the lancet windows.",
+    "p-fire", "font-family:'Playfair Display SC';font-weight:700;font-size:42px;letter-spacing:.02em", "A", "H1", true],
+  ["II · Christmas card", "Palette 2 (Christmas card, light) · font C (Pinyon Script) · logo B (piano in a wreath) · header H2 (garland and bows). The most festive: cream and holly red, copperplate script.",
+    "p-card", "font-family:'Pinyon Script';font-size:54px", "B", "H2", false],
+  ["III · Plum velvet and brass", "Palette 4 (Plum velvet, dark) · font D (blackletter) for the name only · logo C (the carollers’ lantern) · header H3 (damask wallpaper). Rich and wintry, like an old carol book.",
+    "p-velvet", "font-family:'UnifrakturMaguntia';font-size:48px", "C", "H3", false],
+];
+document.getElementById("dirs").innerHTML = DIRS.map(([n, d, cls, f, L, H, o]) => `<div class="dir"><h3>${n}</h3><p>${d}</p><div class="phones">
+  ${homePhone(cls, f, `<div class="${cls}" style="width:100%;height:100%">${logoSvg(L)}</div>`, headerArt(H), o ? miniO() : "", H === "H2" ? 84 : 64)}
+  ${carolPhone(cls, f.replace(/font-size:[^;]*;?/, ""), "", headerArt(H, 360, 120))}</div></div>`).join("");
+</script>
+</body>
+</html>

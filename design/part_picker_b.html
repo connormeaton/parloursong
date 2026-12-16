@@ -1,0 +1,204 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parlour Song · the choir from above, with a mix</title>
+<style>
+  @font-face { font-family: "EB Garamond"; src: url(../app/assets/fonts/EBGaramond.ttf); font-weight: 400 800; }
+  @font-face { font-family: "EB Garamond"; src: url(../app/assets/fonts/EBGaramond-Italic.ttf); font-style: italic; font-weight: 400 800; }
+  @font-face { font-family: "Pinyon Script"; src: url(../app/assets/fonts/PinyonScript-Regular.ttf); }
+  .light { --paper:#f2ead4; --card:#faf4e3; --ink:#1d2a22; --soft:#56604f; --faint:#a39e82; --deep:#e3d7b8; --rule:#ddd2b2;
+           --accent:#2c5c45; --shadow:rgba(80,70,40,.14); --onbar:#fffaf0; --S:#8a2a2a; --A:#2c5c45; --T:#9b7334; --B:#34506b; }
+  .dark  { --paper:#26121a; --card:#311a23; --ink:#f4e3d4; --soft:#cfae9c; --faint:#8a6a66; --deep:#150a0f; --rule:#452630;
+           --accent:#e2bf6a; --shadow:rgba(0,0,0,.35); --onbar:#24101a; --S:#e8828a; --A:#93ba95; --T:#e2bf6a; --B:#93a9cf; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #d9cfbd; font-family: "EB Garamond", Georgia, serif; color: #2b221c; }
+  header { max-width: 1600px; margin: auto; padding: 26px 24px 4px; display: flex; gap: 20px; align-items: end; flex-wrap: wrap; }
+  header h1 { font-weight: 500; margin: 0; font-size: 30px; } header p { margin: 4px 0 0; color: #5a4c40; max-width: 860px; font-size: 17px; }
+  header button { font: inherit; padding: 6px 16px; border-radius: 999px; border: 1px solid #8a7a66; background: #f3ead8; cursor: pointer; }
+  .grid { max-width: 1600px; margin: auto; padding: 14px 20px 40px; display: flex; flex-wrap: wrap; gap: 30px 20px; }
+  .opt { width: 360px; } .opt h2 { font-weight: 500; font-size: 22px; margin: 0; } .opt h2 b { color: #8a2a2a; font-weight: 600; margin-right: 6px; }
+  .opt > p { margin: 2px 0 10px; color: #5a4c40; font-size: 15.5px; line-height: 1.35; min-height: 63px; }
+  .phone { width: 360px; height: 740px; border-radius: 32px; overflow: hidden; position: relative; color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none;
+           background: linear-gradient(180deg, var(--paper), var(--deep)); box-shadow: 0 6px 22px rgba(0,0,0,.24); font-size: 17px; }
+  .phone button { font-family: inherit; color: inherit; cursor: pointer; border: none; background: none; padding: 0; }
+  .top { padding: 18px 20px 0; text-align: center; }
+  .top .ttl { font-family: "Pinyon Script", serif; font-size: 40px; line-height: 1; }
+  .top .sub { font-style: italic; color: var(--soft); font-size: 15.5px; margin-top: 2px; }
+  .stage { display: block; width: 360px; height: 250px; margin-top: 4px; }
+  .stage text { font-family: "EB Garamond", serif; pointer-events: none; }
+  .stage .nm { font-size: 16px; text-anchor: middle; dominant-baseline: central; }
+  .stage .yu { font-size: 11.5px; font-style: italic; text-anchor: middle; dominant-baseline: central; }
+  .stage .halo { paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+  [data-k] { cursor: pointer; }
+  .go { position: absolute; left: 22px; right: 22px; bottom: 22px; height: 56px; border-radius: 999px; background: var(--accent) !important;
+        color: var(--onbar) !important; font-size: 20px; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 14px var(--shadow); }
+  .go svg { width: 18px; height: 18px; fill: currentColor; }
+  .hint { font-style: italic; color: var(--soft); font-size: 14.5px; text-align: center; margin: 0 24px; line-height: 1.3; }
+  .reset { display: block; margin: 8px auto 0; font-size: 14.5px !important; font-style: italic; padding: 4px 14px !important; border-radius: 999px;
+           border: 1px solid var(--faint) !important; color: var(--soft) !important; transition: opacity .2s; }
+  .reset[disabled] { opacity: .35; cursor: default; }
+  .speed { display: flex; flex-direction: column; align-items: center; }
+  .speed .k { font-size: 12.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--soft); margin-bottom: 2px; }
+  .speed svg { width: 128px; height: 116px; display: block; }
+  .row { display: flex; align-items: flex-end; justify-content: center; gap: 6px; margin: 2px 14px 0; }
+  .faders { display: flex; gap: 6px; }
+  .fd { width: 44px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 13.5px; color: var(--soft); }
+  .fd .tr { width: 44px; height: 128px; position: relative; }
+  .fd .tr::before { content: ""; position: absolute; left: 19px; width: 6px; top: 0; bottom: 0; border-radius: 3px; background: var(--rule); }
+  .fd .lv { position: absolute; left: 19px; width: 6px; bottom: 0; border-radius: 3px; background: var(--c); }
+  .fd .cap { position: absolute; left: 6px; width: 32px; height: 18px; margin-bottom: -9px; border-radius: 6px; background: var(--card); border: 2px solid var(--c); box-shadow: 0 2px 5px var(--shadow); }
+  .fd .df { position: absolute; left: 2px; right: 2px; height: 0; border-top: 1.5px dashed var(--faint); }
+  .fd.mine { color: var(--ink); font-weight: 600; }
+  .fd .mu { font-size: 12px; font-style: italic; border: 1px solid var(--rule) !important; border-radius: 8px; padding: 1px 6px !important; }
+  .fd .mu.on { background: var(--c) !important; color: var(--onbar) !important; border-color: var(--c) !important; }
+  .notes { max-width: 1560px; margin: auto; padding: 0 24px 40px; color: #5a4c40; font-size: 16px; }
+</style></head>
+<body>
+<header>
+  <div><h1>The choir from above, with your own mix</h1>
+  <p>Tap a section to sing that part. Turn the dial for speed. Each mockup shows a different way to make a part louder or softer than the default mix
+     (your part forward, the others softer). Drag the controls to try them.</p></div>
+  <button onclick="document.querySelectorAll('.phone').forEach(p => { p.classList.toggle('dark'); p.classList.toggle('light'); })">Light / dark</button>
+</header>
+<div class="grid" id="grid"></div>
+<div class="notes">The dashed marks show where the default mix sits. "Default mix" puts everything back, and lights up only after you've changed something.
+In the app, the mix would be remembered per carol (or for all carols, if you'd rather). Changing your part would reset the mix so your new part comes forward.</div>
+
+<script>
+const PARTS = { S: "Soprano", A: "Alto", T: "Tenor", B: "Bass" }, ORDER = ["S", "A", "T", "B"];
+const MINE = 1, OTHER = .55;                 // the default mix: yours forward, the others softer
+const PLAY = '<svg viewBox="0 0 10 12"><path d="M0 0L10 6L0 12Z"/></svg>';
+const col = k => `var(--${k})`, clamp = v => Math.max(0, Math.min(1, v));
+const CX = 180, CY = 232;
+const ang = (i, f) => Math.PI * (1 + (i + f) / 4);
+const P = (r, a) => `${(CX + r * Math.cos(a)).toFixed(1)} ${(CY + r * Math.sin(a)).toFixed(1)}`;
+const at = (r, a) => [CX + r * Math.cos(a), CY + r * Math.sin(a)];
+function seg(i, r0, r1, gap = .025) { const a0 = ang(i, 0) + gap, a1 = ang(i, 1) - gap;
+  return `M${P(r0, a0)} L${P(r1, a0)} A${r1} ${r1} 0 0 1 ${P(r1, a1)} L${P(r0, a1)} A${r0} ${r0} 0 0 0 ${P(r0, a0)}Z`; }
+const arcLine = (i, r, gap = .05) => `M${P(r, ang(i, 0) + gap)} A${r} ${r} 0 0 1 ${P(r, ang(i, 1) - gap)}`;
+
+const S = {}, defaults = part => Object.fromEntries(ORDER.map(k => [k, k === part ? MINE : OTHER]));
+const isDefault = s => ORDER.every(k => Math.abs(s.vol[k] - (k === s.part ? MINE : OTHER)) < .02);
+function opt(id, title, blurb, draw) {
+  S[id] = { part: "A", speed: .25, vol: defaults("A") };
+  const d = document.createElement("div"); d.className = "opt";
+  d.innerHTML = `<h2><b>${id}</b>${title}</h2><p>${blurb}</p><div class="phone light" id="ph${id}"></div>`; grid.appendChild(d);
+  S[id].draw = draw; render(id);
+}
+function render(id) { document.getElementById("ph" + id).innerHTML = S[id].draw(S[id], id); }
+function choose(id, k) { const s = S[id]; if (s.part === k) return; s.part = k; s.vol = defaults(k); render(id); }
+function reset(id) { S[id].vol = defaults(S[id].part); render(id); }
+const hdr = () => `<div class="top"><div class="ttl">Silent Night</div><div class="sub">where do you stand?</div></div>`;
+const resetBtn = (s, id) => `<button class="reset" ${isDefault(s) ? "disabled" : ""} onclick="reset('${id}')">default mix</button>`;
+const goBtn = s => `<button class="go">${PLAY} Sing ${PARTS[s.part].toLowerCase()}</button>`;
+
+// the speed dial: no numbers, slow at one end, full at the other
+function dial(id, v, size = 128) {
+  const a = -135 + 270 * v, ticks = Array.from({ length: 9 }, (_, i) => { const t = (-135 + 33.75 * i - 90) * Math.PI / 180;
+    return `<line x1="${64 + 52 * Math.cos(t)}" y1="${60 + 52 * Math.sin(t)}" x2="${64 + (i % 4 ? 56 : 59) * Math.cos(t)}" y2="${60 + (i % 4 ? 56 : 59) * Math.sin(t)}" stroke="var(--faint)" stroke-width="1.6" stroke-linecap="round"/>`; }).join("");
+  const sweep = (() => { const t0 = (-135 - 90) * Math.PI / 180, t1 = (a - 90) * Math.PI / 180, r = 46;
+    return v < .01 ? "" : `<path d="M${64 + r * Math.cos(t0)} ${60 + r * Math.sin(t0)} A${r} ${r} 0 ${a + 135 > 180 ? 1 : 0} 1 ${64 + r * Math.cos(t1)} ${60 + r * Math.sin(t1)}" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" opacity=".55"/>`; })();
+  return `<div class="speed"><div class="k">speed</div><svg viewBox="0 0 128 116" style="width:${size}px;height:${size * 116 / 128}px" id="dl-${id}" data-k="dial" data-id="${id}">
+    <circle cx="64" cy="60" r="46" fill="var(--card)" stroke="var(--rule)" stroke-width="1.5"/>${ticks}${sweep}
+    <g transform="rotate(${a} 64 60)"><circle cx="64" cy="60" r="34" fill="var(--paper)" stroke="var(--faint)"/><line x1="64" y1="30" x2="64" y2="42" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/></g>
+    <path d="M16 106q5-9 10 0" fill="none" stroke="var(--soft)" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M98 106q2-6 4 0q2-6 4 0q2-6 4 0q2-6 4 0" fill="none" stroke="var(--soft)" stroke-width="1.5" stroke-linecap="round"/>
+  </svg></div>`;
+}
+
+// ---------- A · more singers, fewer singers ----------
+opt("A", "More singers, fewer singers", "Each section is filled with singers (dots). Drag outward to add rows and make it louder, or inward to thin it out. Tap a section to sing it. It reads like a real choir: a louder part has more people.", (s, id) => {
+  const R0 = 44, ROWS = [68, 92, 116, 140], R1 = 150;
+  let g = "";
+  ORDER.forEach((k, i) => { const mine = s.part === k, lit = Math.round(s.vol[k] * 4);
+    g += `<g data-k="radial" data-id="${id}" data-p="${k}" data-r0="${R0}" data-r1="${R1}">
+      <path d="${seg(i, R0, R1 + 6)}" fill="${mine ? `color-mix(in srgb, ${col(k)} 14%, var(--card))` : "var(--card)"}" stroke="${mine ? col(k) : "var(--rule)"}" stroke-width="${mine ? 2.5 : 1.2}"/>`;
+    ROWS.forEach((r, j) => { const n = 3 + j * 1.5 | 0; for (let q = 0; q < n; q++) { const [x, y] = at(r, ang(i, (q + .5) / n));
+      g += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${j < lit ? 6.5 : 4}" fill="${j < lit ? col(k) : "var(--rule)"}"/>`; } });
+    const dr = 56 + (k === s.part ? MINE : OTHER) * 4 * 24;
+    g += `<path d="${arcLine(i, dr)}" fill="none" stroke="var(--faint)" stroke-width="1.3" stroke-dasharray="3 4"/>`;
+    let [x, y] = at(170, ang(i, .5)); x = Math.max(32, Math.min(328, x));
+    g += `<text class="nm halo" x="${x}" y="${y}" fill="${mine ? col(k) : "var(--soft)"}" style="font-weight:${mine ? 600 : 400}">${PARTS[k]}</text>`;
+    if (mine) g += `<text class="yu halo" x="${x}" y="${y + 15}" fill="${col(k)}">you</text>`;
+    g += `</g>`; });
+  return `${hdr()}<svg class="stage" viewBox="0 0 360 250" id="st-${id}">${g}</svg>
+    <div class="hint">tap to sing a part · drag out for louder, in for softer</div>${resetBtn(s, id)}
+    <div style="margin-top:14px">${dial(id, s.speed, 160)}</div>${goBtn(s)}`; });
+
+// ---------- B · the section grows ----------
+opt("B", "The section grows", "Each section's colour reaches out as far as its volume. Drag the edge out or in. The faint outline shows how far it can go, and the dashed line marks the default.", (s, id) => {
+  const R0 = 34, R1 = 160; let g = "";
+  ORDER.forEach((k, i) => { const mine = s.part === k, r = R0 + 8 + s.vol[k] * (R1 - R0 - 8), dr = R0 + 8 + (mine ? MINE : OTHER) * (R1 - R0 - 8);
+    g += `<g data-k="radial" data-id="${id}" data-p="${k}" data-r0="${R0 + 8}" data-r1="${R1}">
+      <path d="${seg(i, R0, R1)}" fill="var(--card)" stroke="${mine ? col(k) : "var(--rule)"}" stroke-width="${mine ? 2.5 : 1.2}"/>
+      <path d="${seg(i, R0, r, .045)}" fill="${col(k)}" opacity="${mine ? 1 : .8}"/>
+      <path d="${arcLine(i, dr, .03)}" fill="none" stroke="var(--ink)" stroke-width="1.3" stroke-dasharray="3 4" opacity=".45"/>
+      <path d="${arcLine(i, r, .08)}" fill="none" stroke="var(--card)" stroke-width="3" stroke-linecap="round" opacity=".85"/>`;
+    const [x, y] = at((R0 + R1) / 2 + 6, ang(i, .5));
+    g += `<text class="nm halo" x="${x}" y="${y}" fill="var(--ink)" style="font-weight:${mine ? 600 : 400}">${PARTS[k]}</text>`;
+    if (mine) g += `<text class="yu halo" x="${x}" y="${y + 16}" fill="var(--ink)">you</text>`;
+    g += `</g>`; });
+  return `${hdr()}<svg class="stage" viewBox="0 0 360 250" id="st-${id}">${g}</svg>
+    <div class="hint">tap to sing a part · drag the edge to make it louder or softer</div>${resetBtn(s, id)}
+    <div style="margin-top:14px">${dial(id, s.speed, 160)}</div>${goBtn(s)}`; });
+
+// ---------- C · knob on each section ----------
+opt("C", "A knob on each section", "A small knob sits in each section, like the speed dial, so there's only one kind of control to learn. Drag a knob up for louder, down for softer. Tap anywhere else in the section to sing that part.", (s, id) => {
+  const R0 = 40, R1 = 168; let g = "";
+  ORDER.forEach((k, i) => { const mine = s.part === k;
+    g += `<g data-k="pick" data-id="${id}" data-p="${k}"><path d="${seg(i, R0, R1)}" fill="${col(k)}" opacity="${mine ? 1 : .55}" stroke="${mine ? "var(--ink)" : "none"}" stroke-width="2"/></g>`;
+    const [nx, ny] = at(R1 - 22, ang(i, .5));
+    g += `<text class="nm" x="${nx}" y="${ny}" fill="var(--onbar)" style="font-weight:${mine ? 600 : 400}">${PARTS[k]}</text>`;
+    const [kx, ky] = at(88, ang(i, .5)), a = -135 + 270 * s.vol[k], da = -135 + 270 * (mine ? MINE : OTHER), rad = d => (d - 90) * Math.PI / 180;
+    g += `<g data-k="knob" data-id="${id}" data-p="${k}">
+      <circle cx="${kx}" cy="${ky}" r="24" fill="transparent"/>
+      <path d="M${kx + 21 * Math.cos(rad(-135))} ${ky + 21 * Math.sin(rad(-135))} A21 21 0 1 1 ${kx + 21 * Math.cos(rad(135))} ${ky + 21 * Math.sin(rad(135))}" fill="none" stroke="var(--onbar)" stroke-width="2.5" opacity=".3" stroke-linecap="round"/>
+      ${s.vol[k] > .01 ? `<path d="M${kx + 21 * Math.cos(rad(-135))} ${ky + 21 * Math.sin(rad(-135))} A21 21 0 ${a + 135 > 180 ? 1 : 0} 1 ${kx + 21 * Math.cos(rad(a))} ${ky + 21 * Math.sin(rad(a))}" fill="none" stroke="var(--onbar)" stroke-width="2.5" stroke-linecap="round"/>` : ""}
+      <circle cx="${kx + 21 * Math.cos(rad(da))}" cy="${ky + 21 * Math.sin(rad(da))}" r="2" fill="var(--onbar)" opacity=".7"/>
+      <circle cx="${kx}" cy="${ky}" r="15" fill="var(--card)" stroke="var(--onbar)" stroke-width="1"/>
+      <line x1="${kx + 5 * Math.cos(rad(a))}" y1="${ky + 5 * Math.sin(rad(a))}" x2="${kx + 12 * Math.cos(rad(a))}" y2="${ky + 12 * Math.sin(rad(a))}" stroke="${col(k)}" stroke-width="3" stroke-linecap="round"/></g>`;
+    if (mine) { const [yx, yy] = at(R1 - 22, ang(i, .5)); g += `<text class="yu" x="${yx}" y="${yy + 15}" fill="var(--onbar)">you</text>`; } });
+  return `${hdr()}<svg class="stage" viewBox="0 0 360 250" id="st-${id}">${g}</svg>
+    <div class="hint">tap a section to sing it · drag a knob up or down for its volume</div>${resetBtn(s, id)}
+    <div style="margin-top:14px">${dial(id, s.speed, 160)}</div>${goBtn(s)}`; });
+
+// ---------- D · a mixing desk underneath ----------
+opt("D", "Faders underneath", "The arc only chooses your part. Under it is a small mixing desk with a fader for each part and a mute button, next to the speed dial. It's the most familiar layout and the most exact, but it's busier.", (s, id) => {
+  const R0 = 40, R1 = 168; let g = "";
+  ORDER.forEach((k, i) => { const mine = s.part === k;
+    g += `<g data-k="pick" data-id="${id}" data-p="${k}"><path d="${seg(i, R0, R1)}" fill="${col(k)}" opacity="${mine ? 1 : .45}" stroke="${mine ? "var(--ink)" : "none"}" stroke-width="2"/>`;
+    const [x, y] = at(108, ang(i, .5));
+    g += `<text class="nm" x="${x}" y="${y}" fill="var(--onbar)" style="font-weight:${mine ? 600 : 400}">${PARTS[k]}</text>`;
+    if (mine) g += `<text class="yu" x="${x}" y="${y + 16}" fill="var(--onbar)">you</text>`;
+    g += `</g>`; });
+  const fd = ORDER.map(k => { const v = s.muted?.[k] ? 0 : s.vol[k], dv = k === s.part ? MINE : OTHER;
+    return `<div class="fd ${k === s.part ? "mine" : ""}" style="--c:${col(k)}">
+      <div class="tr" id="fd-${id}-${k}" data-k="fader" data-id="${id}" data-p="${k}"><div class="df" style="bottom:${dv * 100}%"></div><div class="lv" style="height:${v * 100}%"></div><div class="cap" style="bottom:${v * 100}%"></div></div>
+      <div>${PARTS[k].slice(0, k === "A" || k === "B" ? 4 : 3)}${k === "S" || k === "T" ? "." : ""}</div>
+      <button class="mu ${s.muted?.[k] ? "on" : ""}" onclick="S.${id}.muted = S.${id}.muted || {}; S.${id}.muted.${k} = !S.${id}.muted.${k}; render('${id}')">mute</button></div>`; }).join("");
+  return `${hdr()}<svg class="stage" viewBox="0 0 360 250" id="st-${id}" style="height:240px">${g}</svg>
+    <div class="row"><div class="faders">${fd}</div><div style="margin-left:8px">${dial(id, s.speed, 112)}</div></div>${resetBtn(s, id)}${goBtn(s)}`; });
+
+// ---------- dragging ----------
+let drag = null;
+const svgPt = (svg, e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+function apply(e) {
+  const d = drag, s = S[d.id];
+  if (d.k === "radial") { const p = svgPt(document.getElementById("st-" + d.id), e), r = Math.hypot(p.x - CX, p.y - CY);
+    s.vol[d.p] = clamp((r - d.r0) / (d.r1 - d.r0)); }
+  else if (d.k === "knob") s.vol[d.p] = clamp(d.v0 + (d.y0 - e.clientY) / 110);
+  else if (d.k === "fader") { const r = document.getElementById(`fd-${d.id}-${d.p}`).getBoundingClientRect(); s.vol[d.p] = clamp((r.bottom - e.clientY) / r.height); if (s.muted) s.muted[d.p] = false; }
+  else if (d.k === "dial") { const r = document.getElementById("dl-" + d.id).getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * 60 / 116;
+    const a = Math.atan2(e.clientX - cx, -(e.clientY - cy)) * 180 / Math.PI; s.speed = clamp((a + 135) / 270); }
+  render(d.id);
+}
+document.addEventListener("pointerdown", e => { const t = e.target.closest("[data-k]"); if (!t) return;
+  drag = { k: t.dataset.k, id: t.dataset.id, p: t.dataset.p, r0: +t.dataset.r0, r1: +t.dataset.r1, x0: e.clientX, y0: e.clientY, moved: false };
+  drag.v0 = drag.p ? S[drag.id].vol[drag.p] : 0;
+  if (drag.k === "dial" || drag.k === "fader") { drag.moved = true; apply(e); }
+  e.preventDefault(); });
+addEventListener("pointermove", e => { if (!drag || drag.k === "pick") return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 6) drag.moved = true;
+  if (drag.moved) apply(e); });
+addEventListener("pointerup", () => { if (drag && !drag.moved && drag.p && drag.k !== "fader") choose(drag.id, drag.p); drag = null; });
+</script>
+</body></html>

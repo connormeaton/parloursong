@@ -1,0 +1,263 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parlour Song · F1 with play and chords</title>
+<style>
+  @font-face { font-family: "EB Garamond"; src: url(../app/assets/fonts/EBGaramond.ttf); font-weight: 400 800; }
+  @font-face { font-family: "EB Garamond"; src: url(../app/assets/fonts/EBGaramond-Italic.ttf); font-style: italic; font-weight: 400 800; }
+  @font-face { font-family: "Pinyon Script"; src: url(../app/assets/fonts/PinyonScript-Regular.ttf); }
+  .light { --paper:#f2ead4; --card:#faf4e3; --ink:#1d2a22; --soft:#56604f; --faint:#a39e82; --deep:#e3d7b8; --rule:#ddd2b2;
+           --accent:#2c5c45; --shadow:rgba(80,70,40,.16); --onbar:#fffaf0; --S:#8a2a2a; --A:#2c5c45; --T:#9b7334; --B:#34506b; }
+  .dark  { --paper:#26121a; --card:#311a23; --ink:#f4e3d4; --soft:#cfae9c; --faint:#8a6a66; --deep:#150a0f; --rule:#452630;
+           --accent:#e2bf6a; --shadow:rgba(0,0,0,.4); --onbar:#24101a; --S:#e8828a; --A:#93ba95; --T:#e2bf6a; --B:#93a9cf; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #d9cfbd; font-family: "EB Garamond", Georgia, serif; color: #2b221c; }
+  header { max-width: 1600px; margin: auto; padding: 26px 20px 4px; display: flex; gap: 20px; align-items: end; flex-wrap: wrap; }
+  header h1 { font-weight: 500; margin: 0; font-size: 30px; } header p { margin: 4px 0 0; color: #5a4c40; max-width: 920px; font-size: 17px; }
+  header button { font: inherit; padding: 6px 16px; border-radius: 999px; border: 1px solid #8a7a66; background: #f3ead8; cursor: pointer; }
+  .grid { max-width: 1600px; margin: auto; padding: 16px 20px 40px; display: flex; flex-wrap: wrap; gap: 30px 20px; }
+  .opt { width: 360px; } .opt h2 { font-weight: 500; font-size: 21px; margin: 0; } .opt h2 b { color: #8a2a2a; font-weight: 600; margin-right: 6px; }
+  .opt > p { margin: 2px 0 10px; color: #5a4c40; font-size: 15px; line-height: 1.35; min-height: 62px; }
+  .phone { width: 360px; height: 740px; border-radius: 32px; overflow: hidden; position: relative; color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none;
+           background: linear-gradient(180deg, var(--paper), var(--deep)); box-shadow: 0 6px 22px rgba(0,0,0,.24); font-size: 17px; display: flex; flex-direction: column; }
+  .phone button { font-family: inherit; color: inherit; cursor: pointer; border: none; background: none; padding: 0; }
+  .top { padding: 14px 20px 0; text-align: center; }
+  .top .ttl { font-family: "Pinyon Script", serif; font-size: 34px; line-height: 1; }
+  .stage { display: block; width: 360px; overflow: visible; flex: none; margin-top: 2px; }
+  .stage text { font-family: "EB Garamond", serif; pointer-events: none; text-anchor: middle; dominant-baseline: central; }
+  .stage .sec { transition: transform .25s cubic-bezier(.3,1.4,.5,1); cursor: pointer; }
+  .k { font-size: 11.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--soft); text-align: center; }
+  .khead { display: flex; align-items: center; justify-content: center; position: relative; margin: 0 16px 5px; height: 24px; }
+  .khead .r { position: absolute; right: 0; display: flex; gap: 6px; align-items: center; }
+  .khead .l { position: absolute; left: 0; }
+  .reset { width: 26px; height: 26px; border-radius: 999px; border: 1px solid var(--faint) !important; color: var(--soft) !important; display: grid; place-items: center; }
+  .reset[disabled] { opacity: .3; cursor: default; }
+  .reset svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .panel { background: color-mix(in srgb, var(--card) 70%, transparent); border: 1px solid var(--rule); border-radius: 20px; margin: 0 14px; }
+
+  .faders { display: flex; gap: 2px; padding: 6px 6px 6px; }
+  .fd { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 14px; color: var(--soft); border-radius: 14px; padding: 10px 0 5px; border: 2px solid transparent; }
+  .fd .tr { width: 100%; position: relative; cursor: pointer; }
+  .fd .tr::before { content: ""; position: absolute; left: 50%; width: 7px; margin-left: -3.5px; top: 0; bottom: 0; border-radius: 4px; background: var(--rule); }
+  .fd .lv { position: absolute; left: 50%; width: 7px; margin-left: -3.5px; bottom: 0; border-radius: 4px; background: var(--c); }
+  .fd .cap { position: absolute; left: 50%; width: 34px; height: 20px; margin: 0 0 -10px -17px; border-radius: 7px; background: var(--card); border: 2.5px solid var(--c); box-shadow: 0 2px 6px var(--shadow); }
+  .fd .cap::after { content: ""; position: absolute; left: 7px; right: 7px; top: 7px; height: 2px; background: var(--c); border-radius: 1px; opacity: .6; }
+  .fd .df { position: absolute; left: 20%; right: 20%; height: 0; border-top: 1.5px dashed var(--faint); }
+  .fd.mine { background: color-mix(in srgb, var(--c) 12%, var(--card)); border-color: var(--c); color: var(--c); font-weight: 700; }
+  .fd.mine .cap { background: var(--c); } .fd.mine .cap::after { background: var(--card); }
+  .fd .ic { height: 26px; display: grid; place-items: center; color: var(--faint); }
+  .fd .ic svg { width: 26px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  .fd.spd .lv { background: var(--ink); opacity: .55; } .fd.spd .cap { border-color: var(--ink); border-radius: 50%; width: 26px; height: 26px; margin: 0 0 -13px -13px; } .fd.spd .cap::after { display: none; }
+  .fd.spd { color: var(--ink); }
+  .fd.key .tk { position: absolute; left: 50%; margin-left: 9px; font-size: 10.5px; color: var(--faint); transform: translateY(50%); line-height: 1; white-space: nowrap; }
+  .fd.key .tk.on { color: var(--ink); font-weight: 700; font-size: 12.5px; }
+  .fd.key .tk.wr::after { content: " •"; color: var(--accent); }
+  .fd.key .lv { display: none; } .fd.key .cap { border-color: var(--accent); width: 26px; height: 20px; margin: 0 0 -10px -24px; } .fd.key .cap::after { background: var(--accent); }
+  .fd.key .tr::before { left: 30%; }
+  .vsep { width: 1px; background: var(--rule); margin: 14px 2px 30px; }
+  .mu { width: 28px; height: 24px; border-radius: 8px; display: grid; place-items: center; color: var(--faint) !important; }
+  .mu svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .mu svg .body { fill: currentColor; stroke: none; }
+  .mu.on { color: var(--ink) !important; background: color-mix(in srgb, var(--ink) 10%, transparent); }
+  .mu.ph { visibility: hidden; }
+
+  /* the chords switch */
+  .sw { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--soft); }
+  .sw .t { width: 42px; height: 24px; border-radius: 12px; background: var(--rule); position: relative; transition: background .2s; }
+  .sw .t::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--card); box-shadow: 0 1px 3px var(--shadow); transition: left .2s; }
+  .sw.on .t { background: var(--accent); } .sw.on .t::after { left: 21px; } .sw.on { color: var(--ink); }
+  .sw i { font-style: normal; font-weight: 600; }
+  .chordchip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px !important; border-radius: 999px; border: 1px solid var(--faint) !important; font-size: 14px; color: var(--soft) !important; font-weight: 600; }
+  .chordchip.on { background: var(--ink) !important; color: var(--card) !important; border-color: var(--ink) !important; }
+
+  /* key: piano */
+  .piano { position: relative; height: 70px; margin: 0 22px; }
+  .piano .w { position: absolute; top: 0; height: 70px; background: #f7f0df !important; border: 1px solid #d9ccb0 !important; border-radius: 0 0 7px 7px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 5px !important; font-size: 13px; color: #9a8d74 !important; }
+  .piano .b { position: absolute; top: 0; height: 42px; background: #2b2521 !important; border-radius: 0 0 5px 5px; z-index: 2; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px !important; font-size: 10.5px; color: #e9dec6 !important; }
+  .piano .on { background: var(--accent) !important; color: var(--onbar) !important; border-color: var(--accent) !important; font-weight: 700; }
+  .piano .wr::before { content: ""; position: absolute; top: 6px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--accent); }
+  .piano .wr.on::before { background: var(--onbar); }
+  .piano .b.wr::before { background: var(--card); }
+
+  /* key: wheel */
+  .wheel { display: flex; align-items: center; justify-content: center; gap: 2px; margin: 0 14px; height: 64px; }
+  .wheel .ar { width: 34px; height: 44px; font-size: 24px; color: var(--soft) !important; }
+  .wheel .it { width: 46px; text-align: center; color: var(--faint) !important; font-size: 17px; position: relative; line-height: 1; padding: 4px 0 !important; }
+  .wheel .it.n1 { font-size: 20px; color: var(--soft) !important; }
+  .wheel .it.on { font-size: 32px; color: var(--ink) !important; font-weight: 600; width: 62px; }
+  .wheel .it small { display: block; font-size: 10px; font-style: italic; color: var(--accent); height: 12px; margin-top: 3px; font-weight: 400; }
+
+  /* key: stepper with your range */
+  .step { display: flex; align-items: center; gap: 10px; margin: 0 22px; }
+  .step .pm { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--faint) !important; font-size: 22px; color: var(--soft) !important; display: grid; place-items: center; flex: none; }
+  .step .kv { width: 56px; text-align: center; font-size: 28px; font-weight: 600; line-height: 1; flex: none; } .step .kv small { display: block; font-size: 11px; font-style: italic; color: var(--soft); font-weight: 400; margin-top: 3px; }
+  .rng { flex: 1; position: relative; height: 40px; }
+  .rng .vb { position: absolute; top: 13px; height: 14px; border-radius: 7px; border: 1.5px dashed var(--faint); }
+  .rng .pb { position: absolute; top: 16px; height: 8px; border-radius: 4px; background: var(--c); transition: left .25s, width .25s; }
+  .rng .lab { position: absolute; top: 28px; font-size: 11px; font-style: italic; color: var(--soft); transform: translateX(-50%); white-space: nowrap; }
+  .rng .warn { position: absolute; top: -2px; right: 0; font-size: 11px; font-style: italic; color: var(--S); }
+
+  .go { height: 54px; border-radius: 999px; background: var(--accent) !important; color: var(--onbar) !important; font-size: 20px;
+        display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 14px var(--shadow); flex: 1; }
+  .go svg { width: 17px; height: 17px; fill: currentColor; }
+  .foot { display: flex; align-items: center; gap: 14px; margin: auto 20px 18px; }
+  .notes { max-width: 1600px; margin: auto; padding: 0 20px 40px; color: #5a4c40; font-size: 16px; }
+
+  .foot2 { display: flex; align-items: center; gap: 12px; margin: auto 20px 18px; height: 58px; }
+  .foot2 > :first-child { flex: 1; }
+  .go2 { width: calc(50% - 6px); flex: none !important; height: 58px; border-radius: 999px; background: var(--accent) !important; color: var(--onbar) !important; display: grid; place-items: center; box-shadow: 0 4px 14px var(--shadow); }
+  .go2 svg { width: 22px; height: 22px; fill: currentColor; margin-left: 4px; }
+  .ct1 { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding-left: 6px !important; }
+  .ct1 .cn { font-size: 24px; font-weight: 600; line-height: 1; position: relative; color: var(--faint); transition: color .2s; }
+  .ct1 .cn sup { font-size: .55em; }
+  .ct1:not(.on) .cn::after { content: ""; position: absolute; left: -3px; right: -3px; top: 52%; height: 2px; background: var(--faint); transform: rotate(-8deg); }
+  .ct1.on .cn { color: var(--ink); }
+  .ct1 .lb { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--soft); }
+  .ct2 { display: flex; align-items: center; gap: 10px; color: var(--faint) !important; font-size: 18px; padding-left: 6px !important; transition: color .2s; }
+  .ct2 svg { width: 26px; height: 30px; }
+  .ct2.on { color: var(--ink) !important; }
+  .ct2:not(.on) span { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+  .seg { display: flex; background: var(--card); border: 1px solid var(--rule); border-radius: 999px; padding: 3px; }
+  .seg button { flex: 1; height: 34px; border-radius: 999px; font-size: 15.5px; color: var(--soft) !important; }
+  .seg button.on { background: var(--ink) !important; color: var(--card) !important; }
+  .ct4 { height: 58px; border-radius: 999px; border: 1.5px solid var(--faint) !important; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; color: var(--soft) !important; transition: all .2s; }
+  .ct4 .sym { font-weight: 700; font-size: 20px; } .ct4 .sym sup { font-size: .55em; }
+  .ct4.on { background: var(--ink) !important; border-color: var(--ink) !important; color: var(--card) !important; }
+  .dark .piano .w { background: #e4d9c2 !important; border-color: #b9ab8e !important; }
+  .dark .piano .b { background: #17110f !important; }
+  .dark .piano .on { background: var(--accent) !important; border-color: var(--accent) !important; color: var(--onbar) !important; }
+</style></head>
+<body>
+<header>
+  <div><h1>F1, with a play button and a chords toggle</h1>
+  <p>The play button takes the right half of the bottom row, with no words on it. Each phone shows a different chords toggle on the left. Tap it to see it on and off.</p></div>
+  <button onclick="document.querySelectorAll('.phone').forEach(p => { p.classList.toggle('dark'); p.classList.toggle('light'); })">Light / dark</button>
+</header>
+<div class="grid" id="grid"></div>
+
+<script>
+const PARTS = { S: "Soprano", A: "Alto", T: "Tenor", B: "Bass" }, ORDER = ["S", "A", "T", "B"], SHORT = { S: "Sop.", A: "Alto", T: "Ten.", B: "Bass" };
+const MINE = .9, OTHER = .5, SPEED0 = .3;
+const KEYS = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"], WRITTEN = 10, SHIFTS = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6];
+const keyAt = d => KEYS[(WRITTEN + d + 12) % 12];
+// each part's lowest and highest note in the written key (Silent Night, MIDI), and comfortable voice ranges
+const PR = { S: [65, 77], A: [60, 70], T: [55, 65], B: [46, 58] }, VR = { S: [60, 79], A: [53, 72], T: [48, 67], B: [40, 60] };
+const NAMES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"], nn = m => NAMES[m % 12] + (Math.floor(m / 12) - 1);
+const PLAY = '<svg viewBox="0 0 10 12"><path d="M0 0L10 6L0 12Z"/></svg>';
+const SPK = m => `<svg viewBox="0 0 24 24"><path class="body" d="M4 9h4l5-4v14l-5-4H4z"/>${m ? '<path d="M16 9l5 6M21 9l-5 6"/>' : '<path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>'}</svg>`;
+const RESET = '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>';
+const FAST = '<svg viewBox="0 0 26 14"><path d="M2 9q1.5-6 3 0q1.5-6 3 0q1.5-6 3 0q1.5-6 3 0q1.5-6 3 0q1.5-6 3 0q1.5-6 3 0"/></svg>';
+const SLOW = '<svg viewBox="0 0 26 14"><path d="M5 11q8-14 16 0"/></svg>';
+const col = k => `var(--${k})`, clamp = v => Math.max(0, Math.min(1, v));
+const ang = (i, f) => Math.PI * (1 + (i + f) / 4);
+
+const S = {}, defaults = part => Object.fromEntries(ORDER.map(k => [k, k === part ? MINE : OTHER]));
+const isDefault = s => ORDER.every(k => !s.muted[k] && Math.abs(s.vol[k] - (k === s.part ? MINE : OTHER)) < .02);
+function opt(id, title, blurb, layout) {
+  S[id] = { part: "T", speed: SPEED0, vol: defaults("T"), muted: {}, key: 0, chords: true, layout };
+  const d = document.createElement("div"); d.className = "opt";
+  d.innerHTML = `<h2><b>${id}</b>${title}</h2><p>${blurb}</p><div class="phone light" id="ph${id}"></div>`; grid.appendChild(d); render(id);
+}
+const render = id => { document.getElementById("ph" + id).innerHTML = S[id].layout(S[id], id); };
+function choose(id, k) { const s = S[id]; if (s.part === k) return; s.part = k; s.vol = defaults(k); s.muted = {}; render(id); }
+function reset(id) { const s = S[id]; s.vol = defaults(s.part); s.muted = {}; render(id); }
+function mute(id, k) { S[id].muted[k] = !S[id].muted[k]; render(id); }
+const setKey = (id, d) => { S[id].key = Math.max(-5, Math.min(6, d)); render(id); };
+const flipChords = id => { S[id].chords = !S[id].chords; render(id); };
+const GRID = '<svg viewBox="0 0 24 28"><path d="M5 5h14M5 5v20M9.7 5v20M14.3 5v20M19 5v20M5 11h14M5 17h14M5 23h14" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4 3.5h16" stroke="currentColor" stroke-width="2.6"/><circle cx="9.7" cy="14" r="2.3" fill="currentColor"/><circle cx="14.3" cy="20" r="2.3" fill="currentColor"/><circle cx="19" cy="8" r="2.3" fill="currentColor"/></svg>';
+const hdr = () => `<div class="top"><div class="ttl">Silent Night</div></div>`;
+const resetBtn = (s, id) => `<button class="reset" ${isDefault(s) ? "disabled" : ""} onclick="reset('${id}')" title="default mix">${RESET}</button>`;
+const chordSwitch = (s, id) => `<button class="sw ${s.chords ? "on" : ""}" onclick="flipChords('${id}')"><span class="t"></span>Chords</button>`;
+
+function arc(s, id, R1 = 138, R0 = 38) {
+  const CX = 180, CY = R1 + 16, H = CY + 4;
+  const P = (r, a) => `${(CX + r * Math.cos(a)).toFixed(1)} ${(CY + r * Math.sin(a)).toFixed(1)}`;
+  const seg = (i, r0, r1, gap = .022) => { const a0 = ang(i, 0) + gap, a1 = ang(i, 1) - gap;
+    return `M${P(r0, a0)} L${P(r1, a0)} A${r1} ${r1} 0 0 1 ${P(r1, a1)} L${P(r0, a1)} A${r0} ${r0} 0 0 0 ${P(r0, a0)}Z`; };
+  let g = `<defs><filter id="sh-${id}" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-opacity=".3"/></filter></defs>`;
+  ORDER.filter(k => k !== s.part).concat(s.part).forEach(k => { const i = ORDER.indexOf(k), mine = k === s.part, mid = ang(i, .5), lift = mine ? 9 : 0;
+    const rm = (R0 + R1) / 2 + 4, x = CX + rm * Math.cos(mid), y = CY + rm * Math.sin(mid);
+    g += `<g class="sec" data-k="pick" data-id="${id}" data-p="${k}" style="transform:translate(${(lift * Math.cos(mid)).toFixed(1)}px,${(lift * Math.sin(mid)).toFixed(1)}px)">
+      <path d="${seg(i, R0, R1)}" fill="${mine ? col(k) : `color-mix(in srgb, ${col(k)} 28%, var(--card))`}" ${mine ? `stroke="var(--card)" stroke-width="3" filter="url(#sh-${id})"` : ""}/>
+      <text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${mine ? "var(--onbar)" : col(k)}" style="font-size:${mine ? 18 : 15}px;font-weight:${mine ? 700 : 500}">${PARTS[k]}</text></g>`; });
+  g += `<path d="M${CX - R0 + 5} ${CY} A${R0 - 5} ${R0 - 5} 0 0 1 ${CX + R0 - 5} ${CY}Z" fill="var(--card)" stroke="var(--rule)"/>`;
+  return `<svg class="stage" viewBox="0 0 360 ${H + 8}" style="height:${H + 8}px">${g}</svg>`;
+}
+// the sliders: four parts, then speed (and, in one layout, the key)
+function sliders(s, id, h, withKey = false) {
+  let o = ORDER.map(k => { const m = s.muted[k], v = m ? 0 : s.vol[k], mine = k === s.part, dv = mine ? MINE : OTHER;
+    return `<div class="fd ${mine ? "mine" : ""}" style="--c:${col(k)}"><div class="ic"></div>
+      <div class="tr" style="height:${h}px" id="fd-${id}-${k}" data-k="fader" data-id="${id}" data-p="${k}"><div class="df" style="bottom:${dv * 100}%"></div><div class="lv" style="height:${v * 100}%;${m ? "opacity:.3" : ""}"></div><div class="cap" style="bottom:${v * 100}%"></div></div>
+      <div>${SHORT[k]}</div><button class="mu ${m ? "on" : ""}" onclick="mute('${id}','${k}')">${SPK(m)}</button></div>`; }).join("");
+  o += `<div class="vsep"></div><div class="fd spd" style="--c:var(--ink)"><div class="ic">${FAST}</div>
+      <div class="tr" style="height:${h - 26}px" id="fd-${id}-speed" data-k="speed" data-id="${id}"><div class="df" style="bottom:${SPEED0 * 100}%"></div><div class="lv" style="height:${s.speed * 100}%"></div><div class="cap" style="bottom:${s.speed * 100}%"></div></div>
+      <div class="ic" style="height:14px;margin-top:-4px">${SLOW}</div><div>Speed</div><button class="mu ph"></button></div>`;
+  if (withKey) o += `<div class="vsep"></div><div class="fd key"><div class="ic"></div>
+      <div class="tr" style="height:${h}px" id="fd-${id}-key" data-k="keyfader" data-id="${id}">
+        ${SHIFTS.map((d, i) => `<span class="tk ${d === s.key ? "on" : ""} ${d === 0 ? "wr" : ""}" style="bottom:${i / 11 * 100}%">${keyAt(d)}</span>`).join("")}
+        <div class="cap" style="bottom:${(s.key + 5) / 11 * 100}%"></div></div>
+      <div>Key</div><button class="mu ph"></button></div>`;
+  return `<div class="panel"><div class="faders">${o}</div></div>`;
+}
+const go = s => `<div class="foot"><button class="go">${PLAY} Sing ${PARTS[s.part].toLowerCase()}</button></div>`;
+const mixHead = (s, id, extra = "") => `<div class="khead" style="margin-top:6px"><div class="k">mix &amp; speed</div><div class="r">${resetBtn(s, id)}</div>${extra}</div>`;
+
+// key as a piano
+function piano(s, id) {
+  const order = SHIFTS.map(d => (WRITTEN + d + 12) % 12);   // F … E, low to high
+  const whites = order.filter(pc => ![1, 3, 6, 8, 10].includes(pc)), W = 316 / whites.length;
+  let o = "", wi = 0;
+  order.forEach((pc, i) => { const d = SHIFTS[i], black = [1, 3, 6, 8, 10].includes(pc), cls = `${d === s.key ? "on" : ""} ${d === 0 ? "wr" : ""}`;
+    if (!black) { o += `<button class="w ${cls}" style="left:${wi * W}px;width:${W - 2}px" onclick="setKey('${id}',${d})">${KEYS[pc]}</button>`; wi++; }
+    else o += `<button class="b ${cls}" style="left:${wi * W - W * .32}px;width:${W * .62}px" onclick="setKey('${id}',${d})">${KEYS[pc]}</button>`; });
+  return `<div class="piano">${o}</div>`;
+}
+// key as a wheel of names
+function wheel(s, id) {
+  let o = `<button class="ar" onclick="setKey('${id}',${s.key - 1})">‹</button>`;
+  for (let d = s.key - 2; d <= s.key + 2; d++) {
+    if (d < -5 || d > 6) { o += `<span class="it"></span>`; continue; }
+    o += `<button class="it ${d === s.key ? "on" : Math.abs(d - s.key) === 1 ? "n1" : ""}" onclick="setKey('${id}',${d})">${keyAt(d)}<small>${d === 0 ? "as written" : ""}</small></button>`; }
+  return `<div class="wheel">${o}<button class="ar" onclick="setKey('${id}',${s.key + 1})">›</button></div>`;
+}
+// key as − / + with your part's range against your voice
+function stepper(s, id) {
+  const [a, b] = PR[s.part].map(m => m + s.key), [va, vb] = VR[s.part], lo = Math.min(a, va) - 2, hi = Math.max(b, vb) + 2, X = m => (m - lo) / (hi - lo) * 100;
+  const warn = b > vb ? "a little high for you" : a < va ? "a little low for you" : "";
+  return `<div class="step"><button class="pm" onclick="setKey('${id}',${s.key - 1})">−</button>
+    <div class="kv">${keyAt(s.key)}<small>${s.key === 0 ? "as written" : (s.key > 0 ? "+" : "−") + Math.abs(s.key) + (Math.abs(s.key) === 1 ? " step" : " steps")}</small></div>
+    <div class="rng" style="--c:${col(s.part)}"><div class="vb" style="left:${X(va)}%;width:${X(vb) - X(va)}%"></div><div class="pb" style="left:${X(a)}%;width:${X(b) - X(a)}%"></div>
+      <span class="lab" style="left:${X(a)}%">${nn(a)}</span><span class="lab" style="left:${X(b)}%">${nn(b)}</span>${warn ? `<span class="warn">${warn}</span>` : ""}</div>
+    <button class="pm" onclick="setKey('${id}',${s.key + 1})">+</button></div>`;
+}
+
+const gofoot = (left) => `<div class="foot2">${left}<button class="go2" aria-label="Play">${PLAY}</button></div>`;
+const f1 = (s, id, left) => `${hdr()}${arc(s, id)}
+  ${mixHead(s, id)}${sliders(s, id, 176)}
+  <div class="khead" style="margin-top:12px"><div class="k">key · ${keyAt(s.key)}</div></div>${piano(s, id)}${gofoot(left)}`;
+const CH = s => `B♭ <span style="opacity:.75">F<sup>7</sup></span>`;
+
+opt("G1", "Chord names as the switch", "The toggle shows a sample of the chords themselves. When they're on it's filled in; when they're off it's faint, with a line through it.", (s, id) =>
+  f1(s, id, `<button class="ct1 ${s.chords ? "on" : ""}" onclick="flipChords('${id}')"><span class="cn">${CH(s)}</span><span class="lb">chords ${s.chords ? "on" : "off"}</span></button>`));
+
+opt("G2", "Guitar-chord icon", "A small guitar chord diagram with the word Chords. It lights up in ink when on and goes faint when off. Guitarists will recognise it at once.", (s, id) =>
+  f1(s, id, `<button class="ct2 ${s.chords ? "on" : ""}" onclick="flipChords('${id}')">${GRID}<span>Chords</span></button>`));
+
+opt("G3", "Show / hide", "A two-part control with Chords written above it. It says exactly what it does, with nothing to decode.", (s, id) =>
+  f1(s, id, `<div class="ct3"><div class="k" style="text-align:left;margin:0 0 4px 4px">chords</div><div class="seg"><button class="${s.chords ? "on" : ""}" onclick="S.${id}.chords=true;render('${id}')">show</button><button class="${!s.chords ? "on" : ""}" onclick="S.${id}.chords=false;render('${id}')">hide</button></div></div>`));
+
+opt("G4", "Same shape as play", "A pill the same height as the play button, with a chord symbol and the word Chords. The two buttons make a matched pair. It's outlined when off and filled when on.", (s, id) =>
+  f1(s, id, `<button class="ct4 ${s.chords ? "on" : ""}" onclick="flipChords('${id}')"><span class="sym">C<sup>7</sup></span>Chords</button>`));
+
+let drag = null;
+function apply(e) { const d = drag, s = S[d.id], r = document.getElementById(`fd-${d.id}-${d.p || (d.k === "speed" ? "speed" : "key")}`).getBoundingClientRect(), f = clamp((r.bottom - e.clientY) / r.height);
+  if (d.k === "fader") { s.vol[d.p] = f; s.muted[d.p] = false; }
+  else if (d.k === "speed") s.speed = f;
+  else if (d.k === "keyfader") s.key = Math.round(f * 11) - 5;
+  render(d.id); }
+document.addEventListener("pointerdown", e => { const t = e.target.closest("[data-k]"); if (!t) return;
+  drag = { k: t.dataset.k, id: t.dataset.id, p: t.dataset.p };
+  if (drag.k === "pick") { choose(drag.id, drag.p); drag = null; return; }
+  apply(e); e.preventDefault(); });
+addEventListener("pointermove", e => { if (drag) apply(e); });
+addEventListener("pointerup", () => drag = null);
+</script>
+</body></html>

@@ -1,0 +1,190 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parlour Song · arc and mix, quieter</title>
+<style>
+  @font-face { font-family: "EB Garamond"; src: url(../app/assets/fonts/EBGaramond.ttf); font-weight: 400 800; }
+  @font-face { font-family: "EB Garamond"; src: url(../app/assets/fonts/EBGaramond-Italic.ttf); font-style: italic; font-weight: 400 800; }
+  @font-face { font-family: "Pinyon Script"; src: url(../app/assets/fonts/PinyonScript-Regular.ttf); }
+  .light { --paper:#f2ead4; --card:#faf4e3; --ink:#1d2a22; --soft:#56604f; --faint:#a39e82; --deep:#e3d7b8; --rule:#ddd2b2;
+           --accent:#2c5c45; --shadow:rgba(80,70,40,.16); --onbar:#fffaf0; --S:#8a2a2a; --A:#2c5c45; --T:#9b7334; --B:#34506b; }
+  .dark  { --paper:#26121a; --card:#311a23; --ink:#f4e3d4; --soft:#cfae9c; --faint:#8a6a66; --deep:#150a0f; --rule:#452630;
+           --accent:#e2bf6a; --shadow:rgba(0,0,0,.4); --onbar:#24101a; --S:#e8828a; --A:#93ba95; --T:#e2bf6a; --B:#93a9cf; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #d9cfbd; font-family: "EB Garamond", Georgia, serif; color: #2b221c; }
+  header { max-width: 1600px; margin: auto; padding: 26px 20px 4px; display: flex; gap: 20px; align-items: end; flex-wrap: wrap; }
+  header h1 { font-weight: 500; margin: 0; font-size: 30px; } header p { margin: 4px 0 0; color: #5a4c40; max-width: 900px; font-size: 17px; }
+  header button { font: inherit; padding: 6px 16px; border-radius: 999px; border: 1px solid #8a7a66; background: #f3ead8; cursor: pointer; }
+  .grid { max-width: 1600px; margin: auto; padding: 16px 20px 40px; display: flex; flex-wrap: wrap; gap: 30px 20px; }
+  .opt { width: 360px; } .opt h2 { font-weight: 500; font-size: 21px; margin: 0; } .opt h2 b { color: #8a2a2a; font-weight: 600; margin-right: 6px; }
+  .opt > p { margin: 2px 0 10px; color: #5a4c40; font-size: 15px; line-height: 1.35; min-height: 62px; }
+  .phone { width: 360px; height: 740px; border-radius: 32px; overflow: hidden; position: relative; color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none;
+           background: linear-gradient(180deg, var(--paper), var(--deep)); box-shadow: 0 6px 22px rgba(0,0,0,.24); font-size: 17px; display: flex; flex-direction: column; }
+  .phone button { font-family: inherit; color: inherit; cursor: pointer; border: none; background: none; padding: 0; }
+  .top { padding: 16px 20px 0; text-align: center; }
+  .top .ttl { font-family: "Pinyon Script", serif; font-size: 38px; line-height: 1; }
+  .top .sub { font-style: italic; color: var(--soft); font-size: 15px; margin-top: 1px; }
+  .stage { display: block; width: 360px; overflow: visible; flex: none; }
+  .stage text { font-family: "EB Garamond", serif; pointer-events: none; text-anchor: middle; dominant-baseline: central; }
+  .stage .sec { transition: transform .25s cubic-bezier(.3,1.4,.5,1); cursor: pointer; }
+  .k { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--soft); text-align: center; }
+  .khead { display: flex; align-items: center; justify-content: center; position: relative; margin: 0 16px 6px; height: 24px; }
+  .khead .reset { position: absolute; right: 0; }
+  .reset { font-size: 13.5px !important; font-style: italic; padding: 3px 11px !important; border-radius: 999px; border: 1px solid var(--faint) !important; color: var(--soft) !important; line-height: 1.15; }
+  .reset[disabled] { opacity: .3; cursor: default; }
+  .reset.ic { width: 28px; height: 28px; padding: 0 !important; display: grid; place-items: center; }
+  .reset.ic svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* vertical faders */
+  .faders { display: flex; gap: 4px; background: color-mix(in srgb, var(--card) 70%, transparent); border: 1px solid var(--rule); border-radius: 20px; padding: 8px 6px 8px; }
+  .fd { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 15px; color: var(--soft); border-radius: 14px; padding: 12px 0 6px; border: 2px solid transparent; transition: all .2s; }
+  .fd .tr { width: 100%; position: relative; cursor: pointer; }
+  .fd .tr::before { content: ""; position: absolute; left: 50%; width: 8px; margin-left: -4px; top: 0; bottom: 0; border-radius: 4px; background: var(--rule); }
+  .fd .lv { position: absolute; left: 50%; width: 8px; margin-left: -4px; bottom: 0; border-radius: 4px; background: var(--c); }
+  .fd .cap { position: absolute; left: 50%; width: 38px; height: 22px; margin: 0 0 -11px -19px; border-radius: 7px; background: var(--card); border: 2.5px solid var(--c); box-shadow: 0 2px 6px var(--shadow); }
+  .fd .cap::after { content: ""; position: absolute; left: 8px; right: 8px; top: 8px; height: 2px; background: var(--c); border-radius: 1px; opacity: .6; }
+  .fd .df { position: absolute; left: 18%; right: 18%; height: 0; border-top: 1.5px dashed var(--faint); }
+  .fd.mine { background: color-mix(in srgb, var(--c) 12%, var(--card)); border-color: var(--c); color: var(--c); font-weight: 700; }
+  .fd.mine .cap { background: var(--c); } .fd.mine .cap::after { background: var(--card); }
+  .mu { width: 30px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: var(--faint) !important; }
+  .mu svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .mu svg .body { fill: currentColor; stroke: none; }
+  .mu.on { color: var(--ink) !important; background: color-mix(in srgb, var(--ink) 10%, transparent); }
+
+  /* horizontal sliders */
+  .rows { display: flex; flex-direction: column; gap: 6px; background: color-mix(in srgb, var(--card) 70%, transparent); border: 1px solid var(--rule); border-radius: 20px; padding: 8px 8px; margin: 0 14px; }
+  .hr { display: flex; align-items: center; gap: 10px; padding: 9px 8px 9px 12px; border-radius: 14px; border: 2px solid transparent; }
+  .hr .nm { width: 66px; font-size: 17px; color: var(--c); }
+  .hr .tr { flex: 1; height: 34px; position: relative; cursor: pointer; }
+  .hr .tr::before { content: ""; position: absolute; top: 50%; height: 8px; margin-top: -4px; left: 0; right: 0; border-radius: 4px; background: var(--rule); }
+  .hr .lv { position: absolute; top: 50%; height: 8px; margin-top: -4px; left: 0; border-radius: 4px; background: var(--c); }
+  .hr .cap { position: absolute; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: var(--card); border: 2.5px solid var(--c); box-shadow: 0 2px 6px var(--shadow); }
+  .hr .df { position: absolute; top: 4px; bottom: 4px; width: 0; border-left: 1.5px dashed var(--faint); }
+  .hr.mine { background: color-mix(in srgb, var(--c) 12%, var(--card)); border-color: var(--c); } .hr.mine .nm { font-weight: 700; } .hr.mine .cap { background: var(--c); }
+
+  .speed svg { display: block; cursor: pointer; margin: 0 auto; }
+  .go { height: 56px; border-radius: 999px; background: var(--accent) !important; color: var(--onbar) !important; font-size: 20px;
+        display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 14px var(--shadow); flex: 1; }
+  .go svg { width: 18px; height: 18px; fill: currentColor; }
+  .goround { width: 76px; height: 76px; border-radius: 50%; background: var(--accent) !important; color: var(--onbar) !important; display: grid; place-items: center; box-shadow: 0 4px 14px var(--shadow); flex: none; }
+  .goround svg { width: 26px; height: 26px; fill: currentColor; margin-left: 4px; }
+  .foot { display: flex; align-items: center; gap: 14px; margin: auto 20px 20px; }
+</style></head>
+<body>
+<header>
+  <div><h1>Arc and mix, quieter</h1>
+  <p>D1 with the extra words gone. Your section lifts out and is the only one in full colour, and your fader is boxed in the same colour. The mutes are speaker icons. All four are live.</p></div>
+  <button onclick="document.querySelectorAll('.phone').forEach(p => { p.classList.toggle('dark'); p.classList.toggle('light'); })">Light / dark</button>
+</header>
+<div class="grid" id="grid"></div>
+<script>
+const PARTS = { S: "Soprano", A: "Alto", T: "Tenor", B: "Bass" }, ORDER = ["S", "A", "T", "B"], SHORT = { S: "Sop.", A: "Alto", T: "Ten.", B: "Bass" };
+const MINE = .9, OTHER = .5;
+const PLAY = '<svg viewBox="0 0 10 12"><path d="M0 0L10 6L0 12Z"/></svg>';
+const SPK = m => `<svg viewBox="0 0 24 24"><path class="body" d="M4 9h4l5-4v14l-5-4H4z"/>${m ? '<path d="M16 9l5 6M21 9l-5 6"/>' : '<path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>'}</svg>`;
+const RESET = '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>';
+const col = k => `var(--${k})`, clamp = v => Math.max(0, Math.min(1, v));
+const ang = (i, f) => Math.PI * (1 + (i + f) / 4);
+
+const S = {}, defaults = part => Object.fromEntries(ORDER.map(k => [k, k === part ? MINE : OTHER]));
+const isDefault = s => ORDER.every(k => !s.muted[k] && Math.abs(s.vol[k] - (k === s.part ? MINE : OTHER)) < .02);
+function opt(id, title, blurb, layout) {
+  S[id] = { part: "A", speed: .25, vol: defaults("A"), muted: {}, layout };
+  const d = document.createElement("div"); d.className = "opt";
+  d.innerHTML = `<h2><b>${id}</b>${title}</h2><p>${blurb}</p><div class="phone light" id="ph${id}"></div>`; grid.appendChild(d); render(id);
+}
+const render = id => { document.getElementById("ph" + id).innerHTML = S[id].layout(S[id], id); };
+function choose(id, k) { const s = S[id]; if (s.part === k) return; s.part = k; s.vol = defaults(k); s.muted = {}; render(id); }
+function reset(id) { const s = S[id]; s.vol = defaults(s.part); s.muted = {}; render(id); }
+function mute(id, k) { S[id].muted[k] = !S[id].muted[k]; render(id); }
+const hdr = () => `<div class="top"><div class="ttl">Silent Night</div><div class="sub">in B♭ · verse 1</div></div>`;
+const resetBtn = (s, id, icon) => `<button class="reset ${icon ? "ic" : ""}" ${isDefault(s) ? "disabled" : ""} onclick="reset('${id}')" title="default mix">${icon ? RESET : "default mix"}</button>`;
+
+// the arc: yours lifts out in full colour, the rest pale. o.hub = "dial" puts a half-moon speed gauge in the middle
+function arc(s, id, o = {}) {
+  const W = 360, CX = 180, R1 = o.r1 || 168, R0 = o.r0 || 46, CY = R1 + 18, H = CY + 6;
+  const P = (r, a) => `${(CX + r * Math.cos(a)).toFixed(1)} ${(CY + r * Math.sin(a)).toFixed(1)}`;
+  const seg = (i, r0, r1, gap = .022) => { const a0 = ang(i, 0) + gap, a1 = ang(i, 1) - gap;
+    return `M${P(r0, a0)} L${P(r1, a0)} A${r1} ${r1} 0 0 1 ${P(r1, a1)} L${P(r0, a1)} A${r0} ${r0} 0 0 0 ${P(r0, a0)}Z`; };
+  let g = `<defs><filter id="sh-${id}" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-opacity=".3"/></filter></defs>`;
+  ORDER.filter(k => k !== s.part).concat(s.part).forEach(k => { const i = ORDER.indexOf(k), mine = k === s.part, mid = ang(i, .5), lift = mine ? (o.lift ?? 10) : 0;
+    const rm = (R0 + R1) / 2 + (o.hub ? 8 : 4), x = CX + rm * Math.cos(mid), y = CY + rm * Math.sin(mid);
+    g += `<g class="sec" data-k="pick" data-id="${id}" data-p="${k}" style="transform:translate(${(lift * Math.cos(mid)).toFixed(1)}px,${(lift * Math.sin(mid)).toFixed(1)}px)">
+      <path d="${seg(i, R0, R1)}" fill="${mine ? col(k) : `color-mix(in srgb, ${col(k)} 28%, var(--card))`}" ${mine ? `stroke="var(--card)" stroke-width="3" filter="url(#sh-${id})"` : ""}/>
+      <text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${mine ? "var(--onbar)" : col(k)}" style="font-size:${mine ? 20 : 16}px;font-weight:${mine ? 700 : 500}">${PARTS[k]}</text></g>`; });
+  if (o.hub === "dial") {   // a half-moon gauge: slow on the left, full on the right
+    const r = R0 - 8, a = Math.PI * (1 + s.speed), nx = CX + (r - 10) * Math.cos(a), ny = CY + (r - 10) * Math.sin(a);
+    g += `<g data-k="hub" data-id="${id}" style="cursor:pointer"><path d="M${CX - r} ${CY} A${r} ${r} 0 0 1 ${CX + r} ${CY}Z" fill="var(--card)" stroke="var(--rule)" stroke-width="1.5"/>
+      ${Array.from({ length: 7 }, (_, j) => { const t = Math.PI * (1 + j / 6); return `<line x1="${CX + (r - 5) * Math.cos(t)}" y1="${CY + (r - 5) * Math.sin(t)}" x2="${CX + (r - 1) * Math.cos(t)}" y2="${CY + (r - 1) * Math.sin(t)}" stroke="var(--faint)" stroke-width="1.5" stroke-linecap="round"/>`; }).join("")}
+      ${s.speed > .01 ? `<path d="M${CX - r + 3} ${CY} A${r - 3} ${r - 3} 0 0 1 ${CX + (r - 3) * Math.cos(a)} ${CY + (r - 3) * Math.sin(a)}" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" opacity=".6"/>` : ""}
+      <line x1="${CX}" y1="${CY}" x2="${nx}" y2="${ny}" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round"/><circle cx="${CX}" cy="${CY}" r="5" fill="var(--accent)"/>
+      <text x="${CX}" y="${CY - r - 9}" fill="var(--soft)" style="font-size:11px;letter-spacing:.18em">SPEED</text>
+      <path d="M${CX - r - 1} ${CY + 10}q3.5-7 7 0" fill="none" stroke="var(--soft)" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M${CX + r - 13} ${CY + 10}q1.5-5 3 0q1.5-5 3 0q1.5-5 3 0q1.5-5 3 0" fill="none" stroke="var(--soft)" stroke-width="1.4" stroke-linecap="round"/></g>`;
+  } else g += `<path d="M${CX - R0 + 6} ${CY} A${R0 - 6} ${R0 - 6} 0 0 1 ${CX + R0 - 6} ${CY}Z" fill="var(--card)" stroke="var(--rule)"/>`;
+  return `<svg class="stage" viewBox="0 0 ${W} ${H + 12}" style="height:${H + 12}px" id="st-${id}" data-cy="${CY}" data-r="${R0 - 8}">${g}</svg>`;
+}
+function dial(id, v, size = 112) {
+  const a = -135 + 270 * v, ticks = Array.from({ length: 9 }, (_, i) => { const t = (-135 + 33.75 * i - 90) * Math.PI / 180, L = i % 4 ? 56 : 59;
+    return `<line x1="${64 + 52 * Math.cos(t)}" y1="${60 + 52 * Math.sin(t)}" x2="${64 + L * Math.cos(t)}" y2="${60 + L * Math.sin(t)}" stroke="var(--faint)" stroke-width="1.6" stroke-linecap="round"/>`; }).join("");
+  const t0 = -225 * Math.PI / 180, t1 = (a - 90) * Math.PI / 180, r = 46;
+  const sweep = v < .01 ? "" : `<path d="M${64 + r * Math.cos(t0)} ${60 + r * Math.sin(t0)} A${r} ${r} 0 ${a + 135 > 180 ? 1 : 0} 1 ${64 + r * Math.cos(t1)} ${60 + r * Math.sin(t1)}" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" opacity=".6"/>`;
+  return `<div class="speed"><svg viewBox="0 0 128 116" style="width:${size}px;height:${size * 116 / 128}px" id="dl-${id}" data-k="dial" data-id="${id}">
+    <circle cx="64" cy="60" r="46" fill="var(--card)" stroke="var(--rule)" stroke-width="1.5"/>${ticks}${sweep}
+    <g transform="rotate(${a} 64 60)"><circle cx="64" cy="60" r="34" fill="var(--paper)" stroke="var(--faint)"/><line x1="64" y1="30" x2="64" y2="42" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/></g>
+    <path d="M16 106q5-9 10 0" fill="none" stroke="var(--soft)" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M98 106q2-6 4 0q2-6 4 0q2-6 4 0q2-6 4 0" fill="none" stroke="var(--soft)" stroke-width="1.5" stroke-linecap="round"/></svg></div>`;
+}
+function faders(s, id, h) {
+  return `<div class="faders">${ORDER.map(k => { const m = s.muted[k], v = m ? 0 : s.vol[k], mine = k === s.part, dv = mine ? MINE : OTHER;
+    return `<div class="fd ${mine ? "mine" : ""}" style="--c:${col(k)}">
+      <div class="tr" style="height:${h}px" id="fd-${id}-${k}" data-k="fader" data-id="${id}" data-p="${k}"><div class="df" style="bottom:${dv * 100}%"></div><div class="lv" style="height:${v * 100}%;${m ? "opacity:.3" : ""}"></div><div class="cap" style="bottom:${v * 100}%"></div></div>
+      <div>${SHORT[k]}</div><button class="mu ${m ? "on" : ""}" onclick="mute('${id}','${k}')">${SPK(m)}</button></div>`; }).join("")}</div>`;
+}
+function rows(s, id) {
+  return `<div class="rows">${ORDER.map(k => { const m = s.muted[k], v = m ? 0 : s.vol[k], mine = k === s.part, dv = mine ? MINE : OTHER;
+    return `<div class="hr ${mine ? "mine" : ""}" style="--c:${col(k)}"><div class="nm">${PARTS[k]}</div>
+      <div class="tr" id="fh-${id}-${k}" data-k="hfader" data-id="${id}" data-p="${k}"><div class="df" style="left:${dv * 100}%"></div><div class="lv" style="width:${v * 100}%;${m ? "opacity:.3" : ""}"></div><div class="cap" style="left:${v * 100}%"></div></div>
+      <button class="mu ${m ? "on" : ""}" onclick="mute('${id}','${k}')">${SPK(m)}</button></div>`; }).join("")}</div>`;
+}
+const go = s => `<button class="go">${PLAY} Sing ${PARTS[s.part].toLowerCase()}</button>`;
+
+opt("E1", "Trimmed", "D1 with the words taken out. MIX sits above the faders and SPEED above the dial, and default mix sits under the dial.", (s, id) => `${hdr()}${arc(s, id)}
+  <div style="display:flex;gap:8px;margin:10px 14px 0">
+    <div style="flex:1"><div class="k" style="margin-bottom:6px">mix</div>${faders(s, id, 190)}</div>
+    <div style="width:112px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding-bottom:4px">
+      <div><div class="k" style="margin-bottom:4px">speed</div>${dial(id, s.speed)}</div>${resetBtn(s, id)}</div></div>
+  <div class="foot">${go(s)}</div>`);
+
+opt("E2", "Full-width mix", "The faders use the whole width. A small reset arrow sits next to the MIX title. The speed dial sits next to a round play button at the bottom.", (s, id) => `${hdr()}${arc(s, id, { r1: 160 })}
+  <div class="khead" style="margin-top:10px"><div class="k">mix</div>${resetBtn(s, id, true)}</div>
+  <div style="margin:0 14px">${faders(s, id, 170)}</div>
+  <div class="foot" style="justify-content:space-between;margin-left:36px;margin-right:36px">
+    <div><div class="k" style="margin-bottom:2px">speed</div>${dial(id, s.speed, 104)}</div><button class="goround">${PLAY}</button></div>`);
+
+opt("E3", "Speed in the middle", "The speed gauge sits in the middle of the arc, where the conductor would stand. That leaves the whole lower half for the mix, with the tallest faders.", (s, id) => `${hdr()}${arc(s, id, { r0: 66, r1: 172, hub: "dial" })}
+  <div class="khead" style="margin-top:12px"><div class="k">mix</div>${resetBtn(s, id, true)}</div>
+  <div style="margin:0 14px">${faders(s, id, 214)}</div>
+  <div class="foot">${go(s)}</div>`);
+
+opt("E4", "Mix as rows", "Each part gets a horizontal slider with its name, in the same colour as its section. It's easy to use with a thumb and reads like a list. The speed gauge sits in the arc.", (s, id) => `${hdr()}${arc(s, id, { r0: 66, r1: 172, hub: "dial" })}
+  <div class="khead" style="margin-top:14px"><div class="k">mix</div>${resetBtn(s, id, true)}</div>
+  ${rows(s, id)}
+  <div class="foot">${go(s)}</div>`);
+
+let drag = null;
+function apply(e) { const d = drag, s = S[d.id];
+  if (d.k === "fader") { const r = document.getElementById(`fd-${d.id}-${d.p}`).getBoundingClientRect(); s.vol[d.p] = clamp((r.bottom - e.clientY) / r.height); s.muted[d.p] = false; }
+  else if (d.k === "hfader") { const r = document.getElementById(`fh-${d.id}-${d.p}`).getBoundingClientRect(); s.vol[d.p] = clamp((e.clientX - r.left) / r.width); s.muted[d.p] = false; }
+  else if (d.k === "dial") { const r = document.getElementById("dl-" + d.id).getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * 60 / 116;
+    s.speed = clamp((Math.atan2(e.clientX - cx, -(e.clientY - cy)) * 180 / Math.PI + 135) / 270); }
+  else if (d.k === "hub") { const st = document.getElementById("st-" + d.id), r = st.getBoundingClientRect(), cy = r.top + +st.dataset.cy * r.height / st.viewBox.baseVal.height;
+    const a = Math.atan2(cy - e.clientY, e.clientX - (r.left + r.width / 2)); s.speed = clamp(1 - Math.max(0, a) / Math.PI); }
+  render(d.id); }
+document.addEventListener("pointerdown", e => { const t = e.target.closest("[data-k]"); if (!t) return;
+  drag = { k: t.dataset.k, id: t.dataset.id, p: t.dataset.p };
+  if (drag.k === "pick") { choose(drag.id, drag.p); drag = null; return; }
+  apply(e); e.preventDefault(); });
+addEventListener("pointermove", e => { if (drag) apply(e); });
+addEventListener("pointerup", () => drag = null);
+</script>
+</body></html>
