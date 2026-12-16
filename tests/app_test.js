@@ -88,7 +88,7 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     check("notation in B♭: two flats in the key signature", (els.lane.innerHTML.match(/class="ksig"[^>]*>♭/g) || []).length === 2);
     cycleView(); cycleView(); check("then four parts, and round again to karaoke", singCfg.view === "lane");
     check("recorded notes are corrected by each recording's measured tuning", (() => { audio(); const set = { 57: { tune: -0.4, loopFrom: 1, loopTo: 2 } }; const before = singSounds.length; sampleNote(set, 57, 0, 1, 0.2, null, {}, SOUNDS.aahs, true); const n = singSounds.at(-1); singSounds.length = before; return Math.abs(n.osc.playbackRate.value - Math.pow(2, 0.4 / 12)) < 1e-9; })());
-    check("the choir sounds have a harmonium underneath", SOUNDS.oohs.under > 0 && SOUNDS.aahs.under > 0 && !SOUNDS.piano.under);
+    check("the pipe organ is the only sound, and Settings no longer offers a choice", Object.keys(SOUNDS).join() === "pipe" && singCfg.sound === "pipe");
     // chords for accompanying, read from the four parts
     { const seq = () => tune.chords.map(c => c.name).join(" ");
       check("Silent Night's chords as written: B♭ … F7 B♭ … E♭ B♭ … F7 B♭", tune.key === 10 && seq() === "B♭ F7 B♭ E♭ B♭ E♭ B♭ F7 B♭ F7 B♭" && tune.chords[0].b === 0);
@@ -100,7 +100,7 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
       check("chords are always named in the key (no D♯ in E♭ major)", nameChord({ 3: 1, 7: 1, 10: 1 }, 3, 3).r === 3 && spell(3, 3) === "E♭"); }
     check("the other parts get the words too", tune.v.A[0].w === tune.v.S[0].w && tune.v.B.some(n => n.w === "night,"));
     openSingSettings(); check("settings: show the music as …, no rising words", els.plist.innerHTML.includes("show the music as") && els.plist.innerHTML.includes("Shape notes") && !els.plist.innerHTML.includes("Rising")); 
-    check("settings: sounds from the recordings, pipe organ by default", ["Pipe organ", "Choir · ooh", "Piano", "Harmonium", "Organ"].every(n => els.plist.innerHTML.includes(n)) && snd().file === "pipe_organ" && snd().organ); closePicker();
+    openSingSettings(); check("settings: no sound choice (pipe organ only)", !els.plist.innerHTML.includes(">sound<") && snd().file === "pipe_organ" && snd().organ); closePicker();
     check("light by default", singCfg.theme === "light" && document.documentElement.dataset.theme === "light");
     flipTheme(); check("the sun/moon button switches to dark, and remembers it", document.documentElement.dataset.theme === "dark" && singCfg.theme === "dark" && JSON.parse(localStorage.getItem(KEY)).sing.theme === "dark");
     flipTheme(); check("and back to light", document.documentElement.dataset.theme === "light");
@@ -305,13 +305,13 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
       check("warm-up: karaoke only, whatever view the carols use; no view button", curView() === "lane" && els.viewBtn.style.display === "none" && els.lane.innerHTML.includes('class="nb'));
       check("warm-up: one line drawn, no part buttons", tune.mine === "A" && !els.lane.innerHTML.includes('class="ob') && nbFill() === "var(--A)" && els.voices.innerHTML === "" && els.voices.style.display === "none");
       check("warm-up: whatever your part is for carols", (singCfg.mine = "B", loadTune(), tune.mine === "A"));
-      singCfg.sound = "piano"; startTune();
-      check("warm-up: always the pipe organ, whatever the carols use", snd() === SOUNDS.pipe && singCfg.sound === "piano");
+      startTune();
+      check("warm-up: on the pipe organ", snd() === SOUNDS.pipe);
       check("warm-up: the line in two octaves (higher and lower voices), nothing doubled in unison", tuneGains.A.gain.value > 0 && tuneGains.T.gain.value >= tuneGains.A.gain.value && tuneGains.S.gain.value === 0 && tuneGains.B.gain.value === 0);
       stopTune(); openSingSettings(); check("warm-up settings: key and tempo; no parts, view or sound", !els.plist.innerHTML.includes("your part") && !els.plist.innerHTML.includes("show the music as") && !els.plist.innerHTML.includes("Pipe organ</button>") && els.plist.innerHTML.includes("tempo")); closePicker();
       check("warm-up: the settings button shows key and tempo, no part", !/Alto|Bass|Listen/.test(els.setBtn.innerHTML));
       openCarol("cadence"); startTune(); check("chord tuning: everyone's line loudest, the chords softly beneath", tune.mine === "S" && ["A","T","B"].every(k => tuneGains[k].gain.value > 0 && tuneGains[k].gain.value < tuneGains.S.gain.value));
-      stopTune(); openCarol("silent"); check("back in a carol: your own sound and part again", snd() === SOUNDS.piano && tune.mine === "B"); singCfg.sound = "pipe";
+      stopTune(); openCarol("silent"); check("back in a carol: your own part again", snd() === SOUNDS.pipe && tune.mine === "B");
       stopTune(); singCfg.view = "lane"; singCfg.mine = "A"; openCarol("arp"); }
     openTunePicker(); check("its picker lists only the warm-ups", els.plist.innerHTML.includes("pickTune('cadence')") && !els.plist.innerHTML.includes("pickTune('silent')")); closePicker();
     openAbout(); check("about: how to use it, credits and the support link", els.plist.innerHTML.includes("How to use it") && els.plist.innerHTML.includes("Mutopia") && els.plist.innerHTML.includes('href="https://paypal.me/connormeaton"') && els.sheet.classList.contains("open")); closePicker();

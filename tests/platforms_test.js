@@ -114,11 +114,11 @@ async function run(engine, [device, label], scheme, base, opts = {}) {
       check(`${tag} view: ${v}`, await ev(`curView() === "${v}" && document.getElementById("lane").childElementCount > 5`)); }
     // ---- settings
     await tap("#setBtn"); await page.waitForTimeout(350);
-    check(`${tag} Settings opens with your part, key, view, sound, tempo, speaker, appearance and support`, await ev(`["your part", "key", "show the music as", "sound", "tempo", "plays through", "appearance"].every(t => document.getElementById("plist").textContent.includes(t)) && !!document.querySelector("#plist .supportbtn")`));
+    check(`${tag} Settings opens with your part, key, view, tempo, speaker, appearance and support`, await ev(`["your part", "key", "show the music as", "tempo", "plays through", "appearance"].every(t => document.getElementById("plist").textContent.includes(t)) && !!document.querySelector("#plist .supportbtn")`));
     await page.locator("#plist .chip", { hasText: "Tenor" }).first().click(); await page.waitForTimeout(150);
-    await page.locator("#plist .chip", { hasText: "Piano" }).first().click(); await page.waitForTimeout(1500);
-    check(`${tag} choosing Tenor and the piano: loaded, remembered`, await ev(`!!ready.acoustic_grand_piano && JSON.parse(localStorage.parloursong_v1).sing.sound === "piano" && myPart() === "T"`));
-    await page.locator("#plist .chip", { hasText: "Alto" }).first().click(); await page.locator("#plist .chip", { hasText: "Pipe organ" }).first().click();
+    await page.waitForTimeout(300);
+    check(`${tag} choosing Tenor: remembered; the pipe organ is the only sound`, await ev(`myPart() === "T" && !document.getElementById("plist").innerHTML.includes(">sound<") && snd() === SOUNDS.pipe`));
+    await page.locator("#plist .chip", { hasText: "Alto" }).first().click();
     await tap(".ptitle button[aria-label=close]"); await page.waitForTimeout(350);
     // ---- the microphone (a fake one where the browser offers it)
     await tap("#micBtn"); await page.waitForTimeout(1500);

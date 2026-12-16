@@ -415,25 +415,17 @@ function audio() {
   if (!bus) { try { bus = makeBus(ctx); } catch (e) { bus = { in: ctx.destination }; } }
   return ctx;
 }
-// ---------- real recordings (as in Sarum Schola): the Fluid R3 soundfont, one sample every three semitones,
-// nudged at most a semitone to reach the notes between. Sustained sounds loop seamlessly so a note can hold as long
-// as it needs; the piano just rings and fades. A little room sound sits around them all.
+// ---------- the sound: a real pipe organ (as in Sarum Schola), one sample every three semitones, nudged at most a
+// semitone to reach the notes between. Each note loops seamlessly so it can hold as long as it needs, and a little
+// room sound sits around it. (The engine still knows struck and layered sounds; only the organ is offered.)
 const SOUNDS = {
-  // the choir recordings are nearly pure tones, which a phone speaker blurs (low notes lose their octave), so a soft
-  // harmonium sounds underneath them: every part keeps a clear pitch, and it blends like a choir with a parlour organ
   // a real pipe organ (Gedackt 8', from Sarum Schola): it speaks at one steady level and steps cleanly between notes — no slide
   pipe:     { name: "Pipe organ",  file: "pipe_organ",           gain: 26, wet: .36, organ: true },
-  oohs:     { name: "Choir · ooh", file: "voice_oohs",           gain: 15, wet: .30, under: .45 },
-  aahs:     { name: "Choir · aah", file: "choir_aahs",           gain: 19, wet: .30, under: .35 },
-  piano:    { name: "Piano",       file: "acoustic_grand_piano", gain: 25, wet: .22, struck: true },
-  harmonium:{ name: "Harmonium",   file: "reed_organ",           gain: 23, wet: .26 },
-  organ:    { name: "Organ",       file: "church_organ",         gain: 22, wet: .36 },
-  recorder: { name: "Recorder",    file: "recorder",             gain: 20, wet: .28 },
 };
-// warm-ups are always on the pipe organ; carols use the sound chosen in Settings
-const soundKey = () => typeof tune !== "undefined" && tune && tune.T.warm ? "pipe" : singCfg.sound;
-const snd = () => SOUNDS[soundKey()] || SOUNDS.oohs;
-if (!singCfg.pipeDefault) { if (singCfg.sound === "oohs") singCfg.sound = "pipe"; singCfg.pipeDefault = true; }   // the pipe organ is now the default
+// everything is played on the pipe organ (the other sounds were retired)
+const soundKey = () => "pipe";
+const snd = () => SOUNDS.pipe;
+singCfg.sound = "pipe";
 // everything → (dry + room) → gentle compressor → a little headroom → limiter → speaker.
 // Measured: a full chord reached 0 dBFS, which a phone speaker plays as a crackly spike; the limiter catches the top few dB
 function makeBus(c) {
@@ -465,7 +457,7 @@ function loadScript(src) {
   return new Promise((ok, fail) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = fail; document.head.appendChild(t); });
 }
 function samplesFor(key) {
-  const s = SOUNDS[key] || SOUNDS.oohs;
+  const s = SOUNDS[key] || SOUNDS.pipe;
   if (decoded[s.file]) return decoded[s.file];
   return decoded[s.file] = (async () => {
     if (!(window.SAMPLES && SAMPLES[s.file])) await loadScript(`samples/${s.file}.js`);
@@ -481,9 +473,9 @@ function samplesFor(key) {
     return out;
   })().catch(e => { delete decoded[s.file]; throw e; });
 }
-const soundReady = () => ready[snd().file] && (!snd().under || ready.reed_organ);
-function loadSound(k) { const s = SOUNDS[k] || SOUNDS.oohs; return Promise.all([samplesFor(k), s.under ? samplesFor("harmonium") : null]); }
-function warmSound() { try { loadSound(singCfg.sound).catch(() => {}); if (singCfg.sound !== "pipe") loadSound("pipe").catch(() => {}); } catch (e) {} }
+const soundReady = () => !!ready[snd().file];
+function loadSound(k) { return samplesFor(SOUNDS[k] ? k : "pipe"); }
+function warmSound() { try { loadSound("pipe").catch(() => {}); } catch (e) {} }
 const OFFSET = .3, XF = .3, OCT4 = .5, OCT4_TOP = 62;                        // start past the recording's uneven first moments; loop cross-fade
 // every recording levelled to sound equally loud *through a phone*: weighted the way the ear hears (more presence,
 // K-weighting) and the way a small speaker plays (little below a couple of hundred Hz). Measured on raw energy instead,
@@ -557,8 +549,6 @@ function sampleNote(set, m, t, dur, g, dest, leg = {}, s = snd(), under = false)
   // on the phone's speaker a low organ note is mostly below what it can play: as an organist adds a 4' stop to make a bass
   // line speak, a soft octave above sounds with the low notes, fading out by middle C
   if (s.organ && !under && !singCfg.phones && m < OCT4_TOP) sampleNote(set, m + 12, t, dur, g * OCT4 * Math.min(1, (OCT4_TOP - m) / 12), dest, leg, s, true);
-  if (s.under && !under && ready.reed_organ)                              // the harmonium underneath
-    sampleNote(ready.reed_organ, m, t, dur, g * s.under, dest, leg, SOUNDS.harmonium, true);
 }
 function session(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {} }  // iPhone audio mode
 
@@ -872,14 +862,12 @@ function openSingSettings() {
       VIEWS.map(([v, l]) => chip((singCfg.view || "lane") === v, l, `setView('${v}')`)).join("") + `</div>`;
     if (!warm) s += `<div class="grp">chords for piano or guitar</div><div class="chips">` +
       chip(singCfg.showChords !== false, "show", `setChords(true)`) + chip(singCfg.showChords === false, "hide", `setChords(false)`) + `</div>`;
-    if (!warm) s += `<div class="grp">sound</div><div class="chips">` +
-      Object.entries(SOUNDS).map(([k, v]) => chip((singCfg.sound || "oohs") === k, v.name, `setSound('${k}')`)).join("") + `</div>`;
     s += `<div class="grp">tempo</div><div class="chips">` +
       TEMPOS.map(([v, l]) => chip(singCfg.tempo === v, l, `setSing('tempo',${v})`)).join("") + `</div>`;
     s += `<div class="grp">the music plays through</div><div class="chips">` +
       chip(!singCfg.phones, "the phone's speaker", `setSing('phones',false)`) + chip(!!singCfg.phones, "headphones", `setSing('phones',true)`) + `</div>`;
     s += (warm ? `<div class="pronote">Everyone sings the same line, each in their own octave, on the pipe organ.</div>` : `<div class="pronote">Choose your part here; it stays yours. Tap the parts under the music to hear and see others alongside it, softer and fainter than yours. Headphones help: then the mic hears only you, and the ball is steadier.</div>`) +
-      `<div class="credit">Music and words public domain (Mutopia Project). Pipe organ: Bureå Funeral Chapel Gedackt 8', sampled by Lars Palo (CC BY-SA 2.5). Other voices and instruments: Fluid R3 soundfont by Frank Wen (CC BY 3.0).</div>`;
+      `<div class="credit">Music and words public domain (Mutopia Project). Pipe organ: Bureå Funeral Chapel Gedackt 8', sampled by Lars Palo (CC BY-SA 2.5).</div>`;
   } else if (singCfg.drill === "int") {
     s += `<div class="grp">intervals</div><div class="chips">` +
       INTERVALS.map(([n, name]) => chip(singCfg.ints.includes(n), name, `flipSing('ints',${n})`)).join("") + `</div>`;
@@ -904,11 +892,6 @@ function setSing(k, v) {
   }
   const was = singCfg[k]; singCfg[k] = v; singDirty = true; save(); openSingSettings();
   if ((k === "mode" || k === "phones") && was !== v && stream) { stopListen(); startListen(); }   // drone / speaker turn on echo cancelling
-}
-async function setSound(k) {
-  singCfg.sound = k; save(); openSingSettings();
-  if (tune && tune.start !== null) stopTune();
-  try { await loadSound(k); audio(); if (bus.wet) bus.wet.gain.value = snd().wet; stopSingSound(); singNote(60 + ((tune ? tune.key : 0) + 5) % 12, 0, 0.9, 0.3); } catch (e) {}
 }
 function setChords(on) { singCfg.showChords = on; save(); openSingSettings(); if (tune) drawLane(tune.start !== null ? tune.st : tune.pos); }
 function setView(v) { singCfg.view = v; save(); openSingSettings(); if (tune) drawLane(tune.start !== null ? tune.st : tune.pos); }
@@ -1591,13 +1574,13 @@ function openAbout() {
       ${li("parts", "Tap <i>soprano</i>, <i>alto</i>, <i>tenor</i> or <i>bass</i> under the music to make it your part.")}
       ${li("mic", "Tap the microphone and sing: the dot shows how close you are. Headphones help.")}
       ${li("view", "The ⇄ button changes the view: karaoke, shape notes, notation or all four parts.")}
-      ${li("set", "Settings: the key, the sound, the speed, and chords for piano or guitar.")}
+      ${li("set", "Settings: the key, the speed, and chords for piano or guitar.")}
       ${li("warm", "Warm up first with a scale and an arpeggio on the pipe organ.")}
     </ul>
     <h4>Singing in harmony</h4>
     <p>Soprano and alto are the higher voices, tenor and bass the lower. The tune is usually on top. Learn one part well enough to hold it while others sing theirs, and the room fills with music.</p>
     <h4>With thanks</h4>
-    <p class="credits">Carols: public domain, from the Mutopia Project. Pipe organ: Lars Palo (CC BY-SA 2.5). Other sounds: Fluid R3, Frank Wen (CC BY 3.0). Fonts: EB Garamond, Cinzel Decorative, Pinyon Script (SIL OFL).</p>
+    <p class="credits">Carols: public domain, from the Mutopia Project. Pipe organ: Lars Palo (CC BY-SA 2.5). Fonts: EB Garamond, Cinzel Decorative, Pinyon Script (SIL OFL).</p>
     ${supportBlock()}
     <p class="bless">Merry Christmas</p>
   </div>`;
