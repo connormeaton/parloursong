@@ -259,6 +259,27 @@
   .playbig:active { transform: scale(.94); }
   @media (max-height: 640px) { .playbig { width: 54px; height: 54px; } .playbig svg { width: 20px; height: 20px; } }
   .sbtn:active { transform: scale(.97); }
+  /* carols: your part's button (opens the panel), play, and a round restart arrow */
+  #singView.tunes .singbar { position: relative; gap: 14px; margin-bottom: 8px; }
+  .partpill { display: flex; align-items: center; gap: 9px; height: 54px; padding: 6px 8px; text-align: left; white-space: nowrap; }
+  .partpill .ma { width: 40px; height: 24px; flex: none; }
+  .partpill b { display: block; font-weight: 600; font-size: 17px; line-height: 1.1; }
+  .partpill small { display: block; font-size: 13.5px; color: var(--soft); font-style: italic; line-height: 1.15; }
+  .partpill .acc { font-size: .9em; }
+  .partpill .adj { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--faint) 22%, transparent); color: var(--soft); margin-left: 2px; flex: none; }
+  .partpill .adj svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .partpill.first { background: var(--accent); border-color: var(--accent); color: var(--onbar); position: relative; padding-right: 16px; }
+  .partpill.first small { color: color-mix(in srgb, var(--onbar) 80%, transparent); }
+  .partpill.first::after { content: ""; position: absolute; inset: -6px; border-radius: 999px; border: 2px solid var(--accent); animation: pring 1.8s ease-out infinite; pointer-events: none; }
+  @keyframes pring { 0% { opacity: .8; transform: scale(.96); } 100% { opacity: 0; transform: scale(1.12); } }
+  @media (prefers-reduced-motion: reduce) { .partpill.first::after { animation: none; opacity: .5; } }
+  .rstbtn { width: 50px; height: 50px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--soft); }
+  .rstbtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .mxtip { position: absolute; left: 6px; right: 6px; bottom: calc(100% + 10px); z-index: 3; display: flex; align-items: center; gap: 10px; background: var(--ink); color: var(--card); font-size: 15px; line-height: 1.25; padding: 9px 14px; border-radius: 12px; box-shadow: 0 4px 12px var(--shadow); }
+  .mxtip:empty { display: none; }
+  .mxtip.short { right: auto; }
+  .mxtip::after { content: ""; position: absolute; left: 48px; bottom: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: var(--ink); }
+  .mxtip button { margin-left: auto; background: none; border: none; color: var(--card); opacity: .75; font-size: 14px; text-decoration: underline; white-space: nowrap; padding: 0; }
   .score { flex: none; text-align: center; font-size: 14px; font-style: italic; color: var(--faint); }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 4px 8px; }
   .chip { background: var(--card); border: 1px solid var(--rule); border-radius: 999px; padding: 7px 14px; font-size: 16px; }
@@ -393,6 +414,7 @@
     <div class="status" id="sstatus"></div>
     <div class="err" id="err" hidden></div>
     <div class="singbar">
+      <div class="mxtip" id="mxTip" role="status"></div>
       <button class="sbtn notune" id="againBtn" onclick="singAgain()">↺ again</button>
       <button class="sbtn" id="setBtn" onclick="openSetBtn()"></button>
       <button class="playbig tuneonly" id="playBtn" onclick="singAgain()" aria-label="play"></button>
@@ -848,7 +870,8 @@ function renderSing() {
   setTabs(ex.kind);
   setTitle(ex.kind === "int" ? "Intervals" : "Chord tones", `a warm-up · for ${singCfg.voice}`);
   document.getElementById("againBtn").innerHTML = "↺ again";
-  document.getElementById("nextBtn").innerHTML = "next ›";
+  document.getElementById("nextBtn").innerHTML = "next ›"; document.getElementById("nextBtn").className = "sbtn next";
+  document.getElementById("setBtn").className = "sbtn"; document.getElementById("mxTip").innerHTML = "";
   document.getElementById("prompt").innerHTML = ex.kind === "int"
     ? `Sing a ${intName(ex.iv)} ${ex.down ? "down" : "up"}` : `${acc(pc(ex.tones[0]))} ${ex.name}`;
   document.getElementById("psub").innerHTML = ex.kind === "int" ? `from ${nameOct(ex.tones[0])}` : "sing each note, root upward";
@@ -943,6 +966,33 @@ function setView(v) { singCfg.view = v; save(); openSingSettings(); if (tune) dr
 function setKey(d) {
   singCfg.keys = singCfg.keys || {}; singCfg.keys[singCfg.tune] = d; singDirty = true; save(); openSingSettings();
 }
+// ---------- the button under the music: your part at a glance; it opens the panel ----------
+// until you've opened the panel once it says "Choose your part" and gently pulses; right after, a one-time tip says
+// the same button holds the mix, key, speed and chords
+const RESTART_SVG = '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>';
+const SLIDERS_SVG = '<svg viewBox="0 0 24 24"><path d="M5 4v16M12 4v16M19 4v16"/><circle cx="5" cy="15" r="2.4" fill="var(--card)"/><circle cx="12" cy="8" r="2.4" fill="var(--card)"/><circle cx="19" cy="13" r="2.4" fill="var(--card)"/></svg>';
+const partSeen = () => !!singCfg.partSeen || (singCfg.mine !== null && singCfg.mine !== undefined);
+function miniArc(part) {   // the choir arc in little: your section lifted and filled, the others pale
+  const R1 = 18, R0 = 6, CX = 20, CY = 21, ang = (i, f) => Math.PI * (1 + (i + f) / 4);
+  return `<svg class="ma" viewBox="0 0 40 24" aria-hidden="true">${VOICE_PARTS.map(([k], i) => {
+    const on = k === part, mid = ang(i, .5), dx = on ? 2.2 * Math.cos(mid) : 0, dy = on ? 2.2 * Math.sin(mid) : 0, a0 = ang(i, 0) + .05, a1 = ang(i, 1) - .05;
+    const P = (r, a) => `${(CX + dx + r * Math.cos(a)).toFixed(2)} ${(CY + dy + r * Math.sin(a)).toFixed(2)}`;
+    return `<path d="M${P(R0, a0)} L${P(R1, a0)} A${R1} ${R1} 0 0 1 ${P(R1, a1)} L${P(R0, a1)} A${R0} ${R0} 0 0 0 ${P(R0, a0)}Z" fill="${on ? VCOL[k] : `color-mix(in srgb, ${VCOL[k]} ${part ? 28 : 45}%, var(--card))`}"/>`; }).join("")}</svg>`;
+}
+function renderPartPill() {
+  const sb = document.getElementById("setBtn"), tip = document.getElementById("mxTip");
+  if (!tune) return;
+  const warm = !!tune.T.warm, first = !warm && !partSeen(), sub = `${acc(keyName(tune.key))} · ${speedName()}`;
+  sb.className = "sbtn partpill" + (first ? " first" : "");
+  sb.innerHTML = warm ? `<span><b>Key &amp; speed</b><small>${sub}</small></span><span class="adj">${SLIDERS_SVG}</span>`
+    : first ? `${miniArc(null)}<span><b>Choose your part</b><small>and the key and speed</small></span>`
+    : `${miniArc(tune.mine)}<span><b>${tune.mine ? cap(partName(tune.mine)) : "Listen"}</b><small>${sub}</small></span><span class="adj">${SLIDERS_SVG}</span>`;
+  sb.ariaLabel = first ? "choose your part, the key and the speed" : warm ? "the key and speed" : `${tune.mine ? partName(tune.mine) : "listening"}: your part, the mix, speed, key and chords`;
+  tip.className = "mxtip" + (first ? " short" : "");
+  tip.innerHTML = first ? "Start here: pick your part"
+    : !warm && singCfg.mixTip === "show" ? `Tap here anytime for the mix, key, speed and chords.<button onclick="mixTipDone()">got it</button>` : "";
+}
+function mixTipDone() { singCfg.mixTip = "done"; save(); renderPartPill(); }
 // ---------- the panel: your part (the arc), the mix and speed (sliders), the key (a piano), chords (a switch) ----------
 function sheetPlain() {
   const pb = document.getElementById("pback"); pb.style.visibility = "hidden"; pb.innerHTML = "‹"; pb.onclick = null;
@@ -968,6 +1018,11 @@ const MX_SLOW = '<svg viewBox="0 0 26 14"><path d="M5 11q8-14 16 0"/></svg>';
 const MX_SHORT = { S: "Sop.", A: "Alto", T: "Ten.", B: "Bass" };
 function openMixPanel() {
   if (!tune) return;
+  if (!tune.T.warm) {
+    if (!partSeen()) { singCfg.partSeen = true; if (!singCfg.mixTip) singCfg.mixTip = "pending"; }
+    else if (singCfg.mixTip === "show") singCfg.mixTip = "done";
+    save(); renderPartPill();
+  }
   const sh = document.getElementById("sheet"); sh.classList.add("tall");
   document.getElementById("ptitle").innerHTML = `<b class="script">${tune.T.name.replace(/'/g, "’")}</b>`;
   const pb = document.getElementById("pback"); pb.style.visibility = "visible"; pb.innerHTML = `<span class="mxgear">${MX_GEAR}</span>`; pb.ariaLabel = "more settings"; pb.onclick = () => openSingSettings();
@@ -1397,8 +1452,8 @@ function renderTune() {
   pb.innerHTML = (playing ? `<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>`
                           : `<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>`);
   pb.ariaLabel = label; pb.classList.toggle("on", playing);
-  document.getElementById("nextBtn").innerHTML = "⟲ top";
-  document.getElementById("setBtn").innerHTML = `${tune.T.warm ? "" : (tune.mine ? cap(partName(tune.mine)) : "Listen") + " · "}${acc(keyName(tune.key))} · ${speedName()}`;
+  const nb = document.getElementById("nextBtn"); nb.className = "sbtn next rstbtn"; nb.innerHTML = RESTART_SVG; nb.ariaLabel = "back to the start";
+  renderPartPill();
   document.getElementById("voices").style.display = tune.T.warm ? "none" : "";   // warm-ups are for everyone: no parts
   document.getElementById("voices").innerHTML = tune.T.warm ? "" : VOICE_PARTS.map(([k, name]) =>
     `<button class="vchip ${singCfg.hear[k] ? "on" : ""} ${k === tune.mine ? "mine" : ""}" style="--pc:${VCOL[k]}" onclick="toggleVoice('${k}')" aria-label="${name}${k === tune.mine ? " (your part)" : ""}: ${singCfg.hear[k] ? "on, tap to turn off" : "off, tap to hear and see it"}">
@@ -1792,6 +1847,7 @@ function ttlTap() { if (singCfg.drill === "tune") openTunePicker(); }
 // ---------- the sheet, the microphone, leaving the app ----------
 function closePicker() {
   document.getElementById("sheet").classList.remove("open");
+  if (singCfg.mixTip === "pending") { singCfg.mixTip = "show"; save(); if (tune && singCfg.drill === "tune") renderPartPill(); }
   if (singDirty) { singDirty = false; newExercise(); }
 }
 const pickerOpen = () => document.getElementById("sheet").classList.contains("open");

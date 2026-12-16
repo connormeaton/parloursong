@@ -138,6 +138,21 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     check("the key is remembered for that carol only", JSON.parse(localStorage.d.parloursong_v1).sing.keys.silent === -5 && keyShift(TUNES[0]) === 0);
     setKey(4); closePicker(); check("up a major 3rd → D, with F♯ spelled as a sharp", tune.key === 2 && tune.v.S.some(n => tpc(n.m) === "F♯") && !tune.v.S.some(n => tpc(n.m).includes("♭")));
     setKey(-5); closePicker();
+    // the button under the music: first visit, then your part; it only ever opens the panel
+    { const keepMine = singCfg.mine; singCfg.mine = null; singCfg.partSeen = false; singCfg.mixTip = undefined; loadTune();
+      check("first visit: the button says Choose your part and pulses, with a tip to start there", els.setBtn.className.includes("partpill first") && els.setBtn.innerHTML.includes("Choose your part") && els.mxTip.innerHTML.includes("Start here"));
+      check("the restart arrow is a round icon button, no word", els.nextBtn.className.includes("rstbtn") && els.nextBtn.innerHTML.includes("<svg") && !els.nextBtn.innerHTML.includes("top") && els.nextBtn.ariaLabel === "back to the start");
+      const before = tune.mine; openSetBtn();
+      check("tapping it opens the full panel and doesn't change your part by itself", els.sheet.classList.contains("open") && els.sheet.classList.contains("tall") && tune.mine === before);
+      check("once opened, the button shows your part with the little choir and the sliders icon", !els.setBtn.className.includes("first") && els.setBtn.innerHTML.includes('class="ma"') && els.setBtn.innerHTML.includes('class="adj"') && els.setBtn.innerHTML.includes(cap(partName(tune.mine))));
+      check("no tip while the panel is open", els.mxTip.innerHTML === "");
+      closePicker(); check("on closing, a one-time tip: tap here anytime for the mix, key, speed and chords", els.mxTip.innerHTML.includes("Tap here anytime") && singCfg.mixTip === "show");
+      mixTipDone(); check("'got it' puts the tip away for good", els.mxTip.innerHTML === "" && singCfg.mixTip === "done");
+      openSetBtn(); closePicker(); check("…and it doesn't come back", els.mxTip.innerHTML === "");
+      singCfg.partSeen = false; singCfg.mixTip = undefined; singCfg.mine = "B"; loadTune();
+      check("someone who already chose a part (before this button) isn't nudged", !els.setBtn.className.includes("first") && els.setBtn.innerHTML.includes("Bass"));
+      tune.pos = 5; skipExercise(); check("the restart arrow goes back to the start", tune.pos === 0);
+      singCfg.mine = keepMine; singCfg.partSeen = true; singCfg.mixTip = "done"; loadTune(); }
     // the panel: part, mix, speed, key and chords
     { singCfg.mine = "T"; singCfg.mix = null; singCfg.hear = { S: true, A: true, T: true, B: true }; loadTune();
       openSetBtn();
