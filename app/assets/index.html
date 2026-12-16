@@ -277,9 +277,11 @@
   .sheet.open .panel { transform: none; }
   .grab { width: 44px; height: 5px; border-radius: 3px; background: var(--rule); margin: 10px auto 4px; flex: none; }
   .ptitle { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 20px 10px; border-bottom: 1px solid var(--rule); }
-  .ptitle span { flex: 1; font-size: 23px; font-weight: 500; }
+  .ptitle span { flex: 1; min-width: 0; font-size: 23px; font-weight: 500; }
   .ptitle span i { display: block; font-size: 15px; color: var(--soft); font-weight: 400; }
-  .ptitle button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--faint); background: var(--card); color: var(--accent); font-size: 20px; line-height: 1; padding: 0; }
+  .ptitle .script { display: block; text-align: center; font-family: "Pinyon Script", "EB Garamond", serif; font-weight: 400; font-size: min(29px, 6.6vw); color: var(--accent); line-height: 1.2; white-space: nowrap; }
+  @media (min-width: 430px) { .ptitle .script::before, .ptitle .script::after { content: ""; display: inline-block; width: 18px; height: 1px; background: var(--faint); vertical-align: middle; margin: 0 8px; } }
+  .ptitle button { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--faint); background: var(--card); color: var(--accent); font-size: 20px; line-height: 1; padding: 0; }
   .plist { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 14px 16px; }
   .grp { font-size: 14px; font-style: italic; color: var(--accent); letter-spacing: .08em; text-transform: lowercase; margin: 14px 8px 4px; }
   .row { display: flex; align-items: center; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--rule);
@@ -1579,23 +1581,23 @@ const ABOUT_ICONS = {
 };
 function openAbout() {
   const li = (k, t) => `<li><b><svg viewBox="0 0 24 24">${ABOUT_ICONS[k]}</svg></b><span>${t}</span></li>`;
-  document.getElementById("ptitle").innerHTML = "About Parlour Song<i>carols in four-part harmony</i>";
+  document.getElementById("ptitle").innerHTML = `<b class="script">About Parlour Song</b>`;
   document.getElementById("pback").style.visibility = "hidden";
   document.getElementById("plist").innerHTML = `<div class="about">
-    <p class="lead">Round the piano, every voice has its part. Parlour Song teaches you yours, so you can sing the old carols in harmony with the people you love.</p>
+    <p class="lead">Round the piano, every voice has its part. Parlour Song teaches you yours.</p>
     <h4>How to use it</h4>
     <ul>
-      ${li("play", "Pick a carol from the songbook and press play. All four parts sing, yours a little louder than the rest, and the words move along with the music.")}
-      ${li("parts", "Choose your part with the button beside play. Then tap <i>soprano</i>, <i>alto</i>, <i>tenor</i> or <i>bass</i> under the music to hear and see the others along with yours, softer and fainter.")}
-      ${li("mic", "Tap the microphone and sing: the ball shows your voice against your part. Headphones help it hear only you.")}
-      ${li("view", "<i>Karaoke</i> changes the view: karaoke, shape notes, notation, or all four parts at once.")}
-      ${li("set", "The button beside play sets your part, the key, the sound and the speed.")}
-      ${li("warm", "Warm up first: a five-note scale, an arpeggio and chord tuning, each rising a half step at a time on the pipe organ. Everyone sings the same line, each in their own octave.")}
+      ${li("play", "Pick a carol and press play. All four parts sing, yours a little louder.")}
+      ${li("parts", "Tap <i>soprano</i>, <i>alto</i>, <i>tenor</i> or <i>bass</i> under the music to make it your part.")}
+      ${li("mic", "Tap the microphone and sing: the dot shows how close you are. Headphones help.")}
+      ${li("view", "The ⇄ button changes the view: karaoke, shape notes, notation or all four parts.")}
+      ${li("set", "Settings: the key, the sound, the speed, and chords for piano or guitar.")}
+      ${li("warm", "Warm up first with a scale and an arpeggio on the pipe organ.")}
     </ul>
     <h4>Singing in harmony</h4>
-    <p>Most carols are set in four parts: soprano and alto for higher voices, tenor and bass for lower ones. The tune is usually on top, and the other three weave the harmony beneath it. Learn one part well enough to hold it while others sing theirs, and the room fills with music.</p>
+    <p>Soprano and alto are the higher voices, tenor and bass the lower. The tune is usually on top. Learn one part well enough to hold it while others sing theirs, and the room fills with music.</p>
     <h4>With thanks</h4>
-    <p class="credits">The carols are in the public domain, from the Mutopia Project. Pipe organ: the Bureå Funeral Chapel Gedackt, sampled by Lars Palo (CC BY-SA 2.5). Other voices and instruments: Fluid R3, Frank Wen (CC BY 3.0). Fonts: EB Garamond, Cinzel Decorative and Pinyon Script (SIL Open Font License).</p>
+    <p class="credits">Carols: public domain, from the Mutopia Project. Pipe organ: Lars Palo (CC BY-SA 2.5). Other sounds: Fluid R3, Frank Wen (CC BY 3.0). Fonts: EB Garamond, Cinzel Decorative, Pinyon Script (SIL OFL).</p>
     ${supportBlock()}
     <p class="bless">Merry Christmas</p>
   </div>`;
