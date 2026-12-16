@@ -2,7 +2,7 @@
 
 Learn carols in four-part harmony, together at home: around the hearth or the piano, with family and friends.
 
-- **Carols:** *Lo, How a Rose E'er Blooming*, *Silent Night*, *In the Bleak Midwinter* and *Auld Lang Syne*, each in soprano, alto, tenor and bass. Tap a voice to bring it in or out, drag the music to move through it, and tap it to hear the chord at that point. Pick your part, the key, and the tempo. Follow the music as karaoke bars with a bouncing ball, shape notes, standard notation, or all four parts at once.
+- **Carols:** *Lo, How a Rose E'er Blooming*, *Silent Night*, *In the Bleak Midwinter* and *Auld Lang Syne*, each in soprano, alto, tenor and bass. Tap a voice to bring it in or out, drag the music to move through it, and tap it to hear the chord at that point. One page sets it all: tap your part on a choir arc, slide each part louder or softer, set the speed, pick the key on a piano, and switch chords on or off. Follow the music as karaoke bars with a bouncing ball, shape notes, standard notation, or all four parts at once.
 - **Mic (optional):** turn it on and the app follows your voice and marks the notes of your part.
 - **Warm-ups:** sing intervals and chord tones, with a live trace of your voice.
 

@@ -95,8 +95,9 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
       check("a chord change lands on the beat (dotted crotchets in 6/8)", tune.chords.every(c => Math.abs(c.b / 1.5 - Math.round(c.b / 1.5)) < 1e-6));
       check("the chords show along the top of the music, the current one lit", /class="ch on"[^>]*>B/.test(els.lane.innerHTML));
       setKey(-5); closePicker(); check("in F (the key picker) the chords move with it: F … C7 F … B♭ F", seq() === "F C7 F B♭ F B♭ F C7 F C7 F");
-      setChords(false); check("chords can be hidden in settings", !els.lane.innerHTML.includes('class="ch') && els.plist.innerHTML.includes("chords for piano or guitar"));
-      setChords(true); closePicker(); setKey(0); closePicker();
+      openMixPanel(); setChordsOn(false); check("the chords switch hides them, and says so", !els.lane.innerHTML.includes('class="ch') && els.plist.innerHTML.includes("No chords") && els.plist.innerHTML.includes('aria-checked="false"'));
+      setChordsOn(true); check("…and shows them again", els.lane.innerHTML.includes('class="ch') && els.plist.innerHTML.includes("Show chords"));
+      closePicker(); setKey(0); closePicker();
       check("chords are always named in the key (no D♯ in E♭ major)", nameChord({ 3: 1, 7: 1, 10: 1 }, 3, 3).r === 3 && spell(3, 3) === "E♭"); }
     check("the other parts get the words too", tune.v.A[0].w === tune.v.S[0].w && tune.v.B.some(n => n.w === "night,"));
     openSingSettings(); check("settings: show the music as …, no rising words", els.plist.innerHTML.includes("show the music as") && els.plist.innerHTML.includes("Shape notes") && !els.plist.innerHTML.includes("Rising")); 
@@ -131,12 +132,35 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
     singCfg.view = "words"; drawLane(0); check("an old saved rising-words choice shows karaoke", els.lane.innerHTML.includes('class="ball"')); singCfg.view = "lane";
     // key
     const s0 = tune.v.S[0].m;
-    openSingSettings(); check("settings offer every key, B♭ marked as written", els.plist.innerHTML.includes("as written") && (els.plist.innerHTML.match(/setKey/g) || []).length === 12);
+    openMixPanel(); check("the panel's piano offers every key, B♭ lit and marked as written", els.plist.innerHTML.includes("B♭ (as written)") && els.plist.innerHTML.split("mixKey(").length === 13 && /class="b on wr"/.test(els.plist.innerHTML)); closePicker();
     setKey(-5); closePicker();
     check("Silent Night in F: everything down a 4th, spelled in F", tune.key === 5 && tune.v.S[0].m === s0 - 5 && tune.v.S.slice(0, 4).map(n => tpc(n.m)).join(" ") === "C D C A" && els.psub.innerHTML.includes("in F") && els.setBtn.innerHTML.includes("F"));
     check("the key is remembered for that carol only", JSON.parse(localStorage.d.parloursong_v1).sing.keys.silent === -5 && keyShift(TUNES[0]) === 0);
     setKey(4); closePicker(); check("up a major 3rd → D, with F♯ spelled as a sharp", tune.key === 2 && tune.v.S.some(n => tpc(n.m) === "F♯") && !tune.v.S.some(n => tpc(n.m).includes("♭")));
     setKey(-5); closePicker();
+    // the panel: part, mix, speed, key and chords
+    { singCfg.mine = "T"; singCfg.mix = null; singCfg.hear = { S: true, A: true, T: true, B: true }; loadTune();
+      openSetBtn();
+      check("the button under the music opens the panel: the arc, four part sliders and speed", els.sheet.classList.contains("tall") && els.plist.innerHTML.includes('class="arc"') && (els.plist.innerHTML.match(/data-mk="fader"/g) || []).length === 4 && els.plist.innerHTML.includes('data-mk="speed"'));
+      check("your section is the one lifted out and filled in your colour", els.plist.innerHTML.includes('data-p="T" style="transform:translate(') && !els.plist.innerHTML.includes('data-p="T" style="transform:translate(0.0px,0.0px)') && els.plist.innerHTML.includes('fill="var(--T)" stroke="var(--card)"'));
+      check("your slider is boxed in your colour", els.plist.innerHTML.includes('class="fd mine" style="--c:var(--T)"'));
+      check("the usual mix is the same as before: yours forward, the others softer", near(voiceLevel("T"), MINE_BOOST) && near(voiceLevel("S"), OTHER_LEVEL) && mixIsDefault());
+      check("the reset is greyed out until you change the mix", /class="mxreset" disabled/.test(els.plist.innerHTML));
+      singCfg.mix = { S: .5, A: .5, T: .9, B: 1 }; renderMixPanel();
+      check("raising the bass slider makes it louder than your part, and the reset wakes", voiceLevel("B") > voiceLevel("T") && !/class="mxreset" disabled/.test(els.plist.innerHTML));
+      singCfg.mix = { S: 0, A: .5, T: .9, B: .5 }; check("a slider at the bottom silences that part", voiceLevel("S") === 0);
+      resetMix(); check("reset puts the usual mix back", singCfg.mix === null && near(voiceLevel("S"), OTHER_LEVEL));
+      toggleVoice("A"); check("the speaker button mutes a part (and shows it)", voiceLevel("A") === 0 && els.plist.innerHTML.includes('aria-label="unmute alto"')); toggleVoice("A");
+      singCfg.mix = { S: .5, A: .5, T: .9, B: 1 }; choosePart("A");
+      check("choosing another part brings it forward and resets the mix", tune.mine === "A" && singCfg.mix === null && near(voiceLevel("A"), MINE_BOOST) && near(voiceLevel("T"), OTHER_LEVEL));
+      const spb0 = tune.spb; tune.pos = 8 * spb0; mixSpeed(.5, true);
+      check("the speed slider slows the music and keeps your place in it", near(tune.spb, spb0 * .75 / .5) && near(tune.pos / tune.spb, 8) && singCfg.tempo === .5 && els.setBtn.innerHTML.includes("very slow"));
+      mixSpeed(.73, true); check("speed moves in steps of 5%", singCfg.tempo === .75 && els.setBtn.innerHTML.includes("slow"));
+      tune.pos = 0; mixKey(2); check("a key on the piano moves the carol there", tune.key === 0 && keyShift(tune.T) === 2 && els.plist.innerHTML.includes("key · C"));
+      mixKey(-5); check("the lowest key on the piano is five half steps down", tune.key === 5);
+      openSingSettings(); check("Settings no longer repeat part, key, speed or chords, and ‹ goes back to the panel", !els.plist.innerHTML.includes("your part ·") && !els.plist.innerHTML.includes("setKey") && !els.plist.innerHTML.includes(">tempo<") && !els.plist.innerHTML.includes("chords for piano") && els.pback.style.visibility === "visible" && els.pback.onclick === openMixPanel);
+      openTunePicker(); check("other sheets are the usual height, with no back button", !els.sheet.classList.contains("tall") && els.pback.style.visibility === "hidden");
+      closePicker(); singCfg.mine = null; loadTune(); }
     check("the soprano button is marked as the melody", /soprano<span class="mel">♪ melody/.test(els.voices.innerHTML) && (els.voices.innerHTML.match(/melody/g) || []).length === 1);
     // all four voices in step even when setting up the notes takes time (the audio clock keeps running meanwhile)
     {
@@ -308,7 +332,8 @@ check("no tuner left in here", typeof INSTRUMENTS === "undefined" && typeof draw
       startTune();
       check("warm-up: on the pipe organ", snd() === SOUNDS.pipe);
       check("warm-up: the line in two octaves (higher and lower voices), nothing doubled in unison", tuneGains.A.gain.value > 0 && tuneGains.T.gain.value >= tuneGains.A.gain.value && tuneGains.S.gain.value === 0 && tuneGains.B.gain.value === 0);
-      stopTune(); openSingSettings(); check("warm-up settings: key and tempo; no parts, view or sound", !els.plist.innerHTML.includes("your part") && !els.plist.innerHTML.includes("show the music as") && !els.plist.innerHTML.includes("Pipe organ</button>") && els.plist.innerHTML.includes("tempo")); closePicker();
+      stopTune(); openMixPanel(); check("warm-up panel: speed and key only; no arc, part sliders or chords", !els.plist.innerHTML.includes('class="arc"') && !els.plist.innerHTML.includes('data-mk="fader"') && els.plist.innerHTML.includes('data-mk="speed"') && els.plist.innerHTML.includes("mixKey(") && !els.plist.innerHTML.includes("chords")); closePicker();
+      openSingSettings(); check("warm-up settings: no parts, view or sound", !els.plist.innerHTML.includes("your part") && !els.plist.innerHTML.includes("show the music as") && !els.plist.innerHTML.includes("Pipe organ</button>")); closePicker();
       check("warm-up: the settings button shows key and tempo, no part", !/Alto|Bass|Listen/.test(els.setBtn.innerHTML));
       openCarol("cadence"); startTune(); check("chord tuning: everyone's line loudest, the chords softly beneath", tune.mine === "S" && ["A","T","B"].every(k => tuneGains[k].gain.value > 0 && tuneGains[k].gain.value < tuneGains.S.gain.value));
       stopTune(); openCarol("silent"); check("back in a carol: your own part again", snd() === SOUNDS.pipe && tune.mine === "B");

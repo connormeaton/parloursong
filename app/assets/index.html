@@ -275,6 +275,60 @@
   .sheet.open { pointer-events: auto; }
   .sheet.open .backdrop { opacity: 1; }
   .sheet.open .panel { transform: none; }
+  /* your part, the mix, speed, key and chords: one tall panel */
+  .sheet.tall .panel { max-height: 96%; }
+  .sheet.tall .plist { padding: 0 12px 12px; }
+  .mixp { display: flex; flex-direction: column; }
+  .mixp .arc { display: block; width: 100%; max-width: 360px; margin: 0 auto; overflow: visible; touch-action: none; }
+  .mixp .arc text { pointer-events: none; text-anchor: middle; dominant-baseline: central; font-family: inherit; }
+  .mixp .arc .sec { cursor: pointer; transition: transform .25s cubic-bezier(.3,1.4,.5,1); }
+  .mxhead { position: relative; display: flex; align-items: center; justify-content: center; height: 26px; margin: 6px 4px 4px; }
+  .mxhead .k { font-size: 11.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--soft); }
+  .mxreset { position: absolute; right: 0; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--faint); background: none; color: var(--soft); display: grid; place-items: center; padding: 0; }
+  .mxreset[disabled] { opacity: .3; }
+  .mxreset svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .mxpanel { display: flex; gap: 2px; padding: 6px; background: color-mix(in srgb, var(--card) 70%, transparent); border: 1px solid var(--rule); border-radius: 20px; touch-action: none; }
+  .mxpanel.solo { width: 92px; margin: 0 auto; }
+  .fd { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 14px; color: var(--soft); border-radius: 14px; padding: 10px 0 5px; border: 2px solid transparent; }
+  .fd .tr { width: 100%; position: relative; cursor: pointer; }
+  .fd .tr::before { content: ""; position: absolute; left: 50%; width: 7px; margin-left: -3.5px; top: 0; bottom: 0; border-radius: 4px; background: var(--rule); }
+  .fd .lv { position: absolute; left: 50%; width: 7px; margin-left: -3.5px; bottom: 0; border-radius: 4px; background: var(--c); pointer-events: none; }
+  .fd .cap { position: absolute; left: 50%; width: 34px; height: 20px; margin: 0 0 -10px -17px; border-radius: 7px; background: var(--card); border: 2.5px solid var(--c); box-shadow: 0 2px 6px var(--shadow); pointer-events: none; }
+  .fd .cap::after { content: ""; position: absolute; left: 7px; right: 7px; top: 7px; height: 2px; background: var(--c); border-radius: 1px; opacity: .6; }
+  .fd .df { position: absolute; left: 20%; right: 20%; height: 0; border-top: 1.5px dashed var(--faint); pointer-events: none; }
+  .fd.mine { background: color-mix(in srgb, var(--c) 12%, var(--card)); border-color: var(--c); color: var(--c); font-weight: 700; }
+  .fd.mine .cap { background: var(--c); } .fd.mine .cap::after { background: var(--card); }
+  .fd .ic { height: 26px; display: grid; place-items: center; color: var(--faint); }
+  .fd .ic svg { width: 26px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  .fd.spd { color: var(--ink); } .fd.spd .lv { background: var(--ink); opacity: .55; }
+  .fd.spd .cap { border-color: var(--ink); border-radius: 50%; width: 26px; height: 26px; margin: 0 0 -13px -13px; } .fd.spd .cap::after { display: none; }
+  .vsep { width: 1px; background: var(--rule); margin: 14px 2px 30px; flex: none; }
+  .fd .mu { width: 30px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: var(--faint); background: none; border: none; padding: 0; }
+  .fd .mu svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .fd .mu svg .body { fill: currentColor; stroke: none; }
+  .fd .mu.on { color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, transparent); }
+  .fd .mu.ph { visibility: hidden; }
+  /* the key, on a piano: ivory and black in both themes */
+  .piano { position: relative; height: 66px; margin: 0 8px; }
+  .piano button { position: absolute; top: 0; padding: 0 0 5px; display: flex; align-items: flex-end; justify-content: center; }
+  .piano .w { height: 66px; background: #f7f0df; border: 1px solid #d9ccb0; border-radius: 0 0 7px 7px; font-size: 13px; color: #9a8d74; }
+  .piano .b { height: 40px; background: #2b2521; border: none; border-radius: 0 0 5px 5px; z-index: 2; font-size: 10.5px; color: #e9dec6; padding-bottom: 3px; }
+  html[data-theme="dark"] .piano .w { background: #e4d9c2; border-color: #b9ab8e; }
+  html[data-theme="dark"] .piano .b { background: #17110f; }
+  .piano .on, html[data-theme="dark"] .piano .on { background: var(--accent); border-color: var(--accent); color: var(--onbar); font-weight: 700; }
+  .piano .wr::before { content: ""; position: absolute; top: 6px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--accent); }
+  .piano .b.wr::before { background: #e9dec6; } .piano .on.wr::before { background: var(--onbar); }
+  .piano .acc { font-size: inherit; vertical-align: baseline; }
+  .mxfoot { display: flex; align-items: center; gap: 12px; margin: 16px 8px 4px; }
+  .mxfoot > :first-child { flex: 1; }
+  .mxplay { width: calc(50% - 6px); flex: none; height: 56px; border-radius: 999px; border: none; background: var(--accent); color: var(--onbar); display: grid; place-items: center; box-shadow: 0 4px 14px var(--shadow); padding: 0; }
+  .mxplay svg { width: 22px; height: 22px; fill: currentColor; }
+  .mxplay:active { transform: scale(.97); }
+  .chsw { display: flex; align-items: center; gap: 10px; background: none; border: none; padding: 0 0 0 4px; font-size: 17px; color: var(--soft); white-space: nowrap; }
+  .chsw .t { position: relative; flex: none; width: 50px; height: 28px; border-radius: 999px; background: color-mix(in srgb, var(--faint) 45%, var(--card)); box-shadow: inset 0 0 0 1.5px var(--faint); transition: background .2s; }
+  .chsw .t::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--card); box-shadow: 0 1px 4px var(--shadow), 0 0 0 1px var(--faint); transition: left .2s; }
+  .chsw.on { color: var(--ink); } .chsw.on .t { background: var(--accent); box-shadow: none; } .chsw.on .t::after { left: 25px; }
+  @media (max-height: 740px) { .mixp .arc { max-width: 290px; } .mxhead { margin: 3px 4px 2px; height: 22px; } .mxfoot { margin-top: 10px; } .sheet.tall .ptitle { padding-bottom: 6px; } .fd { gap: 4px; padding-top: 6px; } }
+  .mxgear { display: grid; place-items: center; } .mxgear svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   .grab { width: 44px; height: 5px; border-radius: 3px; background: var(--rule); margin: 10px auto 4px; flex: none; }
   .ptitle { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 20px 10px; border-bottom: 1px solid var(--rule); }
   .ptitle span { flex: 1; min-width: 0; font-size: 23px; font-weight: 500; }
@@ -340,7 +394,7 @@
     <div class="err" id="err" hidden></div>
     <div class="singbar">
       <button class="sbtn notune" id="againBtn" onclick="singAgain()">↺ again</button>
-      <button class="sbtn" id="setBtn" onclick="openSingSettings()"></button>
+      <button class="sbtn" id="setBtn" onclick="openSetBtn()"></button>
       <button class="playbig tuneonly" id="playBtn" onclick="singAgain()" aria-label="play"></button>
       <button class="sbtn next" id="nextBtn" onclick="skipExercise()">next ›</button>
     </div>
@@ -845,28 +899,20 @@ function drawTrail(now) {
 }
 // practice settings, in the bottom sheet
 function openSingSettings() {
-  document.getElementById("ptitle").innerHTML = "Practice<i>your voice, what to sing, and how</i>";
-  document.getElementById("pback").style.visibility = "hidden";
+  document.getElementById("ptitle").innerHTML = singCfg.drill === "tune" ? "Settings<i>how the music looks and plays</i>" : "Practice<i>your voice, what to sing, and how</i>";
+  sheetPlain();
   const chip = (on, label, call) => `<button class="chip ${on ? "on" : ""}" onclick="${call}">${label}</button>`;
   let s = `<div class="grp">your voice</div><div class="chips">` +
     Object.keys(VOICE_RANGE).map(v => chip(singCfg.voice === v, cap(v), `setSing('voice','${v}')`)).join("") + `</div>`;
   const warm = !!(tune && tune.T.warm);   // a warm-up: no parts, always the pipe organ
   if (singCfg.drill === "tune") {
-    s = warm ? "" : `<div class="grp">your part · the one you sing and get marked on</div><div class="chips">` +
-      VOICE_PARTS.map(([k, name]) => chip(myPart() === k, cap(name), `setSing('mine','${k}')`).replace("<button ", `<button style="--accent:${VCOL[k]}" `)).join("") +
-      chip(myPart() === null, "just listen", `setSing('mine','listen')`) + `</div>`;
-    const T = TUNES.find(x => x.id === singCfg.tune) || TUNES[0], sh = keyShift(T);
-    s += `<div class="grp">key · lower ← → higher</div><div class="chips">` + [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6].map(d =>
-      chip(sh === d, acc(keyName((T.key + d + 12) % 12)) + (d === 0 ? " <i>as written</i>" : ""), `setKey(${d})`)).join("") + `</div>`;
+    s = "";   // your part, the mix, speed, key and chords live in the panel (‹ goes back to it)
+    const pb = document.getElementById("pback"); pb.style.visibility = "visible"; pb.innerHTML = "‹"; pb.ariaLabel = "back"; pb.onclick = openMixPanel;
     if (!warm) s += `<div class="grp">show the music as</div><div class="chips">` +
       VIEWS.map(([v, l]) => chip((singCfg.view || "lane") === v, l, `setView('${v}')`)).join("") + `</div>`;
-    if (!warm) s += `<div class="grp">chords for piano or guitar</div><div class="chips">` +
-      chip(singCfg.showChords !== false, "show", `setChords(true)`) + chip(singCfg.showChords === false, "hide", `setChords(false)`) + `</div>`;
-    s += `<div class="grp">tempo</div><div class="chips">` +
-      TEMPOS.map(([v, l]) => chip(singCfg.tempo === v, l, `setSing('tempo',${v})`)).join("") + `</div>`;
     s += `<div class="grp">the music plays through</div><div class="chips">` +
       chip(!singCfg.phones, "the phone's speaker", `setSing('phones',false)`) + chip(!!singCfg.phones, "headphones", `setSing('phones',true)`) + `</div>`;
-    s += (warm ? `<div class="pronote">Everyone sings the same line, each in their own octave, on the pipe organ.</div>` : `<div class="pronote">Choose your part here; it stays yours. Tap the parts under the music to hear and see others alongside it, softer and fainter than yours. Headphones help: then the mic hears only you, and the ball is steadier.</div>`) +
+    s += (warm ? `<div class="pronote">Everyone sings the same line, each in their own octave, on the pipe organ.</div>` : `<div class="pronote">Your part, the mix, the speed, the key and chords are on the page before this one (‹). Headphones help: then the mic hears only you, and the ball is steadier.</div>`) +
       `<div class="credit">Music and words public domain (Mutopia Project). Pipe organ: Bureå Funeral Chapel Gedackt 8', sampled by Lars Palo (CC BY-SA 2.5).</div>`;
   } else if (singCfg.drill === "int") {
     s += `<div class="grp">intervals</div><div class="chips">` +
@@ -893,11 +939,142 @@ function setSing(k, v) {
   const was = singCfg[k]; singCfg[k] = v; singDirty = true; save(); openSingSettings();
   if ((k === "mode" || k === "phones") && was !== v && stream) { stopListen(); startListen(); }   // drone / speaker turn on echo cancelling
 }
-function setChords(on) { singCfg.showChords = on; save(); openSingSettings(); if (tune) drawLane(tune.start !== null ? tune.st : tune.pos); }
 function setView(v) { singCfg.view = v; save(); openSingSettings(); if (tune) drawLane(tune.start !== null ? tune.st : tune.pos); }
 function setKey(d) {
   singCfg.keys = singCfg.keys || {}; singCfg.keys[singCfg.tune] = d; singDirty = true; save(); openSingSettings();
 }
+// ---------- the panel: your part (the arc), the mix and speed (sliders), the key (a piano), chords (a switch) ----------
+function sheetPlain() {
+  const pb = document.getElementById("pback"); pb.style.visibility = "hidden"; pb.innerHTML = "‹"; pb.onclick = null;
+  document.getElementById("sheet").classList.remove("tall");
+}
+function openSetBtn() { if (singCfg.drill === "tune" && tune) openMixPanel(); else openSingSettings(); }
+// the sliders run 0–1; the usual mix has yours at .9 and the others at .5 (just listening: all even)
+const MIX_MINE = .9, MIX_OTHER = .5, MIX_EVEN = .71;
+const mixDefault = k => !(tune && tune.mine) || tune.T.warm ? MIX_EVEN : k === tune.mine ? MIX_MINE : MIX_OTHER;
+const mixVal = k => singCfg.mix && typeof singCfg.mix[k] === "number" ? singCfg.mix[k] : mixDefault(k);
+// slider → level: .5 is the others' usual level, .9 your usual boost, the top a little more
+const mixGain = v => v <= .5 ? v / .5 * OTHER_LEVEL : v <= .9 ? OTHER_LEVEL + (v - .5) / .4 * (MINE_BOOST - OTHER_LEVEL) : MINE_BOOST + (v - .9) / .1 * .35;
+const mixIsDefault = () => VOICE_PARTS.every(([k]) => singCfg.hear[k] && Math.abs(mixVal(k) - mixDefault(k)) < .02);
+// speed: half speed to full, in steps of 5%
+const TEMPO_LO = .5, TEMPO_HI = 1, TEMPO_DEF = .75;
+const speedF = t => (t - TEMPO_LO) / (TEMPO_HI - TEMPO_LO);
+const speedName = () => { const t = singCfg.tempo; return t >= .999 ? "full speed" : t > .85 ? "steady" : t > .65 ? "slow" : "very slow"; };
+const MX_SPK = m => `<svg viewBox="0 0 24 24"><path class="body" d="M4 9h4l5-4v14l-5-4H4z"/>${m ? '<path d="M16 9l5 6M21 9l-5 6"/>' : '<path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>'}</svg>`;
+const MX_RESET = '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>';
+const MX_GEAR = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+const MX_FAST = '<svg viewBox="0 0 26 14"><path d="M2 9q1.5-6 3 0q1.5-6 3 0q1.5-6 3 0q1.5-6 3 0q1.5-6 3 0q1.5-6 3 0q1.5-6 3 0"/></svg>';
+const MX_SLOW = '<svg viewBox="0 0 26 14"><path d="M5 11q8-14 16 0"/></svg>';
+const MX_SHORT = { S: "Sop.", A: "Alto", T: "Ten.", B: "Bass" };
+function openMixPanel() {
+  if (!tune) return;
+  const sh = document.getElementById("sheet"); sh.classList.add("tall");
+  document.getElementById("ptitle").innerHTML = `<b class="script">${tune.T.name.replace(/'/g, "’")}</b>`;
+  const pb = document.getElementById("pback"); pb.style.visibility = "visible"; pb.innerHTML = `<span class="mxgear">${MX_GEAR}</span>`; pb.ariaLabel = "more settings"; pb.onclick = () => openSingSettings();
+  renderMixPanel(); sh.classList.add("open");
+}
+// the arc: the four sections as a choir stands; yours lifts out in full colour, the others pale
+function mixArc() {
+  const R1 = 138, R0 = 38, CX = 180, CY = R1 + 16, H = CY + 8, mine = tune.mine;
+  const ang = (i, f) => Math.PI * (1 + (i + f) / 4), P = (r, a) => `${(CX + r * Math.cos(a)).toFixed(1)} ${(CY + r * Math.sin(a)).toFixed(1)}`;
+  const seg = (i, gap = .022) => { const a0 = ang(i, 0) + gap, a1 = ang(i, 1) - gap;
+    return `M${P(R0, a0)} L${P(R1, a0)} A${R1} ${R1} 0 0 1 ${P(R1, a1)} L${P(R0, a1)} A${R0} ${R0} 0 0 0 ${P(R0, a0)}Z`; };
+  const ks = VOICE_PARTS.map(p => p[0]);
+  let g = `<defs><filter id="mxsh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-opacity=".3"/></filter></defs>`;
+  ks.filter(k => k !== mine).concat(mine ? [mine] : []).forEach(k => {
+    const i = ks.indexOf(k), on = k === mine, mid = ang(i, .5), lift = on ? 9 : 0, rm = (R0 + R1) / 2 + 4;
+    g += `<g class="sec" data-mk="pick" data-p="${k}" style="transform:translate(${(lift * Math.cos(mid)).toFixed(1)}px,${(lift * Math.sin(mid)).toFixed(1)}px)">
+      <path d="${seg(i)}" fill="${on ? VCOL[k] : `color-mix(in srgb, ${VCOL[k]} 28%, var(--card))`}" ${on ? 'stroke="var(--card)" stroke-width="3" filter="url(#mxsh)"' : ""}/>
+      <text x="${(CX + rm * Math.cos(mid)).toFixed(1)}" y="${(CY + rm * Math.sin(mid)).toFixed(1)}" fill="${on ? "var(--onbar)" : VCOL[k]}" style="font-size:${on ? 18 : 15}px;font-weight:${on ? 700 : 500}">${cap(partName(k))}</text></g>`; });
+  g += `<path d="M${CX - R0 + 5} ${CY} A${R0 - 5} ${R0 - 5} 0 0 1 ${CX + R0 - 5} ${CY}Z" fill="var(--card)" stroke="var(--rule)"/>`;
+  return `<svg class="arc" viewBox="0 0 360 ${H}" role="group" aria-label="your part">${g}</svg>`;
+}
+function mixFader(k, h) {
+  const muted = !singCfg.hear[k], v = muted ? 0 : mixVal(k), on = k === tune.mine;
+  return `<div class="fd ${on ? "mine" : ""}" style="--c:${VCOL[k]}"><div class="ic"></div>
+    <div class="tr" style="height:${h}px" data-mk="fader" data-p="${k}" aria-label="${partName(k)} volume"><div class="df" style="bottom:${mixDefault(k) * 100}%"></div><div class="lv" style="height:${v * 100}%;${muted ? "opacity:.3" : ""}"></div><div class="cap" style="bottom:${v * 100}%"></div></div>
+    <div>${MX_SHORT[k]}</div><button class="mu ${muted ? "on" : ""}" onclick="toggleVoice('${k}')" aria-label="${muted ? "unmute" : "mute"} ${partName(k)}">${MX_SPK(muted)}</button></div>`;
+}
+function speedFader(h) {
+  const f = speedF(singCfg.tempo);
+  return `<div class="fd spd" style="--c:var(--ink)"><div class="ic">${MX_FAST}</div>
+    <div class="tr" style="height:${h - 26}px" data-mk="speed" aria-label="speed"><div class="df" style="bottom:${speedF(TEMPO_DEF) * 100}%"></div><div class="lv" style="height:${f * 100}%"></div><div class="cap" style="bottom:${f * 100}%"></div></div>
+    <div class="ic" style="height:14px;margin-top:-4px">${MX_SLOW}</div><div>Speed</div><button class="mu ph" tabindex="-1"></button></div>`;
+}
+// one octave of keys, from five half steps below the written key to six above, low to high; the dot marks the written key
+function mixPiano() {
+  const T = tune.T, sh = keyShift(T), BLACK = [1, 3, 6, 8, 10], ds = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6];
+  const pcs = ds.map(d => (T.key + d + 120) % 12), whites = pcs.filter(pc => !BLACK.includes(pc)).length;
+  const exL = BLACK.includes(pcs[0]) ? .4 : 0, exR = BLACK.includes(pcs[11]) ? .4 : 0, W = 100 / (whites + exL + exR);
+  let o = "", wi = exL;
+  pcs.forEach((pc, i) => { const d = ds[i], cls = `${d === sh ? "on" : ""} ${d === 0 ? "wr" : ""}`, nm = acc(keyName(pc));
+    const lbl = `${keyName(pc)}${d === 0 ? " (as written)" : ""}`;
+    if (!BLACK.includes(pc)) { o += `<button class="w ${cls}" style="left:${(wi * W).toFixed(2)}%;width:calc(${W.toFixed(2)}% - 2px)" onclick="mixKey(${d})" aria-label="${lbl}">${nm}</button>`; wi++; }
+    else o += `<button class="b ${cls}" style="left:${((wi - .31) * W).toFixed(2)}%;width:${(W * .62).toFixed(2)}%" onclick="mixKey(${d})" aria-label="${lbl}">${nm}</button>`; });
+  return `<div class="piano" role="group" aria-label="key">${o}</div>`;
+}
+function renderMixPanel() {
+  if (!tune) return;
+  const warm = !!tune.T.warm, ks = VOICE_PARTS.map(p => p[0]);
+  const h = Math.max(78, Math.min(190, (window.innerHeight || 760) - (warm ? 380 : 568)));
+  const playing = tune.start !== null, chordsOn = singCfg.showChords !== false;
+  document.getElementById("plist").innerHTML = `<div class="mixp">${warm ? "" : mixArc()}
+    <div class="mxhead"><span class="k">${warm ? "speed" : "mix &amp; speed"}</span>${warm ? "" : `<button class="mxreset" ${mixIsDefault() ? "disabled" : ""} onclick="resetMix()" aria-label="back to the usual mix">${MX_RESET}</button>`}</div>
+    <div class="mxpanel ${warm ? "solo" : ""}">${warm ? "" : ks.map(k => mixFader(k, h)).join("") + '<div class="vsep"></div>'}${speedFader(h)}</div>
+    <div class="mxhead"><span class="k">key · ${acc(keyName(tune.key))}</span></div>${mixPiano()}
+    <div class="mxfoot">${warm ? "<span></span>" : `<button class="chsw ${chordsOn ? "on" : ""}" onclick="setChordsOn(${!chordsOn})" role="switch" aria-checked="${chordsOn}"><span class="t"></span>${chordsOn ? "Show chords" : "No chords"}</button>`}
+      <button class="mxplay" onclick="mixPlay()" aria-label="${playing ? "stop" : "play"}">${playing ? '<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>'}</button></div></div>`;
+}
+const mixOpen = () => pickerOpen() && document.getElementById("sheet").classList.contains("tall");
+function resetMix() { singCfg.mix = null; for (const [k] of VOICE_PARTS) singCfg.hear[k] = true; save(); setMix(0.05); renderTune(); renderMixPanel(); if (tune) drawLane(tune.start !== null ? tune.st : tune.pos); }
+function setChordsOn(on) { singCfg.showChords = on; save(); renderMixPanel(); if (tune) drawLane(tune.start !== null ? tune.st : tune.pos); }
+// key and speed change the notes themselves: stop if playing, and load the carol afresh (keeping your place)
+function mixKey(d) {
+  singCfg.keys = singCfg.keys || {}; if ((singCfg.keys[singCfg.tune] || 0) === d) return;
+  singCfg.keys[singCfg.tune] = d; save();
+  if (tune.start !== null) stopTune();
+  loadTune(true); renderMixPanel();
+  const n = tune.sung.find(x => x.t >= tune.pos) || tune.sung[0];   // hear the new key: your note here
+  try { if (n) singNote(n.m, 0, 1.0, 0.26); } catch (e) {}
+}
+function mixSpeed(t, done) {
+  singCfg.tempo = Math.round(Math.max(TEMPO_LO, Math.min(TEMPO_HI, t)) * 20) / 20;
+  if (!done) { renderMixPanel(); return; }
+  save();
+  if (tune && Math.abs(60 / (tune.T.bpm * singCfg.tempo) - tune.spb) > 1e-9) {
+    const beat = tune.pos / tune.spb;                     // keep your place in the music, not in seconds
+    if (tune.start !== null) stopTune();
+    const b = tune.pos / tune.spb; loadTune(); tune.pos = tune.st = (isFinite(b) ? b : beat) * tune.spb; renderTune(); drawLane(tune.pos);
+  }
+  renderMixPanel();
+}
+function mixPlay() { const playing = tune && tune.start !== null; closePicker(); if (!playing || tune.start !== null) singAgain(); }
+// dragging: the sliders follow your finger; a tap on the arc picks your part
+(() => {
+  let drag = null;
+  const val = (el, e) => { const r = el.getBoundingClientRect(); return Math.max(0, Math.min(1, (r.bottom - e.clientY) / r.height)); };
+  const apply = e => {
+    const el = document.querySelector(`#plist [data-mk="${drag.k}"]${drag.p ? `[data-p="${drag.p}"]` : ""}`); if (!el) return;
+    const f = val(el, e);
+    if (drag.k === "fader") {
+      singCfg.mix = Object.assign(Object.fromEntries(VOICE_PARTS.map(([k]) => [k, mixVal(k)])), singCfg.mix || {}, { [drag.p]: f });
+      if (!singCfg.hear[drag.p]) { singCfg.hear[drag.p] = true; renderTune(); }
+      setMix(0.03); renderMixPanel();
+    } else if (drag.k === "speed") mixSpeed(TEMPO_LO + f * (TEMPO_HI - TEMPO_LO), false);
+  };
+  document.addEventListener("pointerdown", e => {
+    const t = e.target.closest && e.target.closest("#plist [data-mk]"); if (!t || !tune) return;
+    if (t.dataset.mk === "pick") {
+      const k = t.dataset.p;
+      if (k !== tune.mine) { singCfg.mix = null; choosePart(k); }
+      renderMixPanel(); return;
+    }
+    drag = { k: t.dataset.mk, p: t.dataset.p }; e.preventDefault(); apply(e);
+  });
+  document.addEventListener("pointermove", e => { if (drag) apply(e); });
+  const end = () => { if (!drag) return; const k = drag.k; drag = null; if (k === "speed") mixSpeed(singCfg.tempo, true); else save(); };
+  document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end);
+})();
 function flipSing(k, v) {
   const a = singCfg[k], i = a.indexOf(v);
   if (i >= 0) { if (a.length > 1) a.splice(i, 1); } else a.push(v);
@@ -973,7 +1150,6 @@ if (!TUNES.some(t => t.id === singCfg.tune)) singCfg.tune = "silent";
 // the melody is in the soprano in all four (a tune can set melody: "T" etc. if it's elsewhere)
 const VOICE_PARTS = [["S", "soprano"], ["A", "alto"], ["T", "tenor"], ["B", "bass"]];
 const VCOL = { S: "var(--S)", A: "var(--A)", T: "var(--T)", B: "var(--B)" };   // the part colours come from the light or dark palette
-const TEMPOS = [[0.75, "slow"], [0.9, "steady"], [1, "full speed"]];
 const LEAD = 2.5, TUNE_TOL = 50, VOICE_HOLD = 500;   // a moving line is judged within ±50 cents; a reading is kept 350 ms so one dropped frame doesn't blank the needle
 function noteMidi(s) {
   const m = /^([A-G])([#b]?)(\d)$/.exec(s);
@@ -1113,7 +1289,7 @@ function rewindTune() { if (tune && tune.start !== null) stopTune(); if (tune) {
 const MINE_BOOST = 1.4, OTHER_LEVEL = 0.55;
 // warm-ups: the line everyone sings, in two octaves (higher and lower voices each hear theirs); chord tuning adds the chords softly
 const voiceLevel = k => tune && tune.T.warm ? (tune.T.play.includes(k) ? MINE_BOOST : tune.T.id === "cadence" ? OTHER_LEVEL : 0)
-  : !singCfg.hear[k] ? 0 : !(tune && tune.mine) ? 1 : k === tune.mine ? MINE_BOOST : OTHER_LEVEL;
+  : !singCfg.hear[k] ? 0 : mixGain(mixVal(k));
 // what actually reaches the speaker, measured by rendering every carol and part offline and weighting it as a phone plays it:
 // - on the speaker, tenor and bass sit 2–3 dB under the upper parts (a phone has little low end), so they're lifted a touch
 // - warm-ups where parts sing the same notes add up louder than a carol, so each has its own level
@@ -1134,12 +1310,13 @@ function toggleVoice(k) {
   if (tune && tune.start !== null && tuneGains[k]) setMix(0.03);
   else if (tune) playChordAt(tune.pos);                   // paused: hear the chord with this voice in or out
   renderTune(); if (tune) drawLane(tune.start !== null ? tune.st : tune.pos);
+  if (mixOpen()) renderMixPanel();
 }
 // changing your part (from Settings): the view, the louder mix, the ball and the marking all follow it at once, even mid-song
 function choosePart(k) {
   if (!tune) return;
   if (k === tune.mine) { toggleVoice(k); return; }       // tapping your own part again mutes or unmutes your guide
-  singCfg.mine = k; singCfg.hear[k] = true; save();
+  singCfg.mine = k; singCfg.hear[k] = true; singCfg.mix = null; save();
   if (tune.start === null) {                             // paused: switch, and play your note at this point
     loadTune(true); stopSingSound();
     const n = tune.sung.find(x => tune.pos >= x.t && tune.pos < x.t + x.d) || tune.sung.find(x => x.t >= tune.pos);
@@ -1221,7 +1398,7 @@ function renderTune() {
                           : `<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>`);
   pb.ariaLabel = label; pb.classList.toggle("on", playing);
   document.getElementById("nextBtn").innerHTML = "⟲ top";
-  document.getElementById("setBtn").innerHTML = `${tune.T.warm ? "" : (tune.mine ? cap(partName(tune.mine)) : "Listen") + " · "}${acc(keyName(tune.key))} · ${TEMPOS.find(x => x[0] === singCfg.tempo)[1]}`;
+  document.getElementById("setBtn").innerHTML = `${tune.T.warm ? "" : (tune.mine ? cap(partName(tune.mine)) : "Listen") + " · "}${acc(keyName(tune.key))} · ${speedName()}`;
   document.getElementById("voices").style.display = tune.T.warm ? "none" : "";   // warm-ups are for everyone: no parts
   document.getElementById("voices").innerHTML = tune.T.warm ? "" : VOICE_PARTS.map(([k, name]) =>
     `<button class="vchip ${singCfg.hear[k] ? "on" : ""} ${k === tune.mine ? "mine" : ""}" style="--pc:${VCOL[k]}" onclick="toggleVoice('${k}')" aria-label="${name}${k === tune.mine ? " (your part)" : ""}: ${singCfg.hear[k] ? "on, tap to turn off" : "off, tap to hear and see it"}">
@@ -1524,7 +1701,7 @@ function drawParts(st) {
 function openTunePicker() {
   const warm = !!(tune && tune.T.warm);
   document.getElementById("ptitle").innerHTML = warm ? "Warm-ups<i>sung along, rising a half step at a time</i>" : "Carols<i>four-part harmony · pick one to learn</i>";
-  document.getElementById("pback").style.visibility = "hidden";
+  sheetPlain();
   document.getElementById("plist").innerHTML = TUNES.filter(t => !!t.warm === warm).map(t => `<button class="row ${t.id === singCfg.tune ? "on" : ""}" onclick="pickTune('${t.id}')">
     <span class="rt"><span class="rn">${t.name}</span><span class="rs">${t.warm ? t.sub : `${t.sub} · words ${t.poet}`}</span></span>
     <span class="chev">${t.id === singCfg.tune ? "✓" : ""}</span></button>`).join("");
@@ -1567,16 +1744,16 @@ const ABOUT_ICONS = {
 function openAbout() {
   const li = (k, t) => `<li><b><svg viewBox="0 0 24 24">${ABOUT_ICONS[k]}</svg></b><span>${t}</span></li>`;
   document.getElementById("ptitle").innerHTML = `<b class="script">About Parlour Song</b>`;
-  document.getElementById("pback").style.visibility = "hidden";
+  sheetPlain();
   document.getElementById("plist").innerHTML = `<div class="about">
     <p class="lead">Round the piano, every voice has its part. Parlour Song teaches you yours.</p>
     <h4>How to use it</h4>
     <ul>
       ${li("play", "Pick a carol and press play. All four parts sing, yours a little louder.")}
-      ${li("parts", "Tap <i>soprano</i>, <i>alto</i>, <i>tenor</i> or <i>bass</i> under the music to make it your part.")}
+      ${li("parts", "The button under the music opens your page: tap your section of the choir to make it your part, and slide each part louder or softer.")}
       ${li("mic", "Tap the microphone and sing: the dot shows how close you are. Headphones help.")}
       ${li("view", "The ⇄ button changes the view: karaoke, shape notes, notation or all four parts.")}
-      ${li("set", "Settings: the key, the speed, and chords for piano or guitar.")}
+      ${li("set", "The same page sets the speed, the key (on a piano) and chords for piano or guitar.")}
       ${li("warm", "Warm up first with a scale and an arpeggio on the pipe organ.")}
     </ul>
     <h4>Singing in harmony</h4>
